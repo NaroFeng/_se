@@ -7,128 +7,13 @@
 <meta name="description" content="金門大學資訊工程系 115 學年上學期「現代軟體工程」期末成果展示：7 個核心專案，涵蓋全端雲端、微服務、測試金字塔與 CLI 套件。">
 <meta name="author" content="馮至豪">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="showcase.css">
 <style>
 /* ============================================================
-   現代軟體工程 · 期末成果展示 — 單檔自包含樣式
-   零外部依賴：純 CSS Grid / Flexbox / Custom Properties
+   主頁專用樣式（共用元件一律來自 showcase.css）
    ============================================================ */
 
-:root {
-  /* 投影機友善配色 */
-  --bg:        #F8FAFC;
-  --bg-elev:   #FFFFFF;
-  --bg-soft:   #F1F5F9;
-  --text:      #0F172A;
-  --text-mid:  #334155;
-  --text-mute: #64748B;
-  --border:    #E2E8F0;
-  --border-2:  #CBD5E1;
-  --accent:    #2563EB;
-  --accent-hv: #1D4ED8;
-  --accent-sf: #EFF6FF;
-  --accent-bd: #BFDBFE;
-
-  --ok:   #047857;
-  --ok-sf:#ECFDF5;
-  --warn: #B45309;
-  --v1:   #2563EB;
-  --v2:   #047857;
-  --v3:   #7C3AED;
-
-  --radius:   14px;
-  --radius-sm: 10px;
-  --max-w:    1180px;
-  --mono: ui-monospace, "SF Mono", "Cascadia Code", "Consolas", "Menlo", monospace;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC",
-          "PingFang TC", "Hiragino Sans", "Microsoft JhengHei", "Microsoft YaHei", sans-serif;
-
-  --shadow:   0 1px 2px rgba(15,23,42,.05), 0 6px 18px rgba(15,23,42,.06);
-  --shadow-lg:0 10px 24px rgba(15,23,42,.10), 0 28px 60px rgba(15,23,42,.14);
-}
-
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 86px;
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
-  font-size: 17px;
-  line-height: 1.85;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-body.modal-open { overflow: hidden; }
-
-h1, h2, h3, h4 { line-height: 1.35; margin: 0; font-weight: 800; letter-spacing: .01em; }
-p { margin: 0; }
-ul { margin: 0; padding-left: 1.15em; }
-li { margin-bottom: .5em; }
-code { font-family: var(--mono); font-size: .9em; }
-a { color: var(--accent); }
-
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-.skip-link {
-  position: absolute; left: 12px; top: -60px; z-index: 999;
-  background: var(--accent); color: #fff; padding: 10px 18px;
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm); text-decoration: none;
-  transition: top .2s;
-}
-.skip-link:focus { top: 0; }
-
-.shell { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 24px; }
-
-/* ============================ NAV ============================ */
-.nav {
-  position: sticky; top: 0; z-index: 100;
-  background: rgba(248,250,252,.92);
-  backdrop-filter: saturate(180%) blur(14px);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
-  border-bottom: 1px solid var(--border);
-}
-.nav-inner {
-  display: flex; align-items: center; gap: 22px;
-  min-height: 66px; padding: 10px 24px;
-  max-width: var(--max-w); margin: 0 auto;
-}
-.brand {
-  display: flex; align-items: center; gap: 10px;
-  font-weight: 800; font-size: 1.03rem; color: var(--text);
-  text-decoration: none; white-space: nowrap;
-}
-.brand-mark {
-  display: grid; place-items: center;
-  width: 34px; height: 34px; border-radius: 9px;
-  background: linear-gradient(135deg, var(--accent), #60A5FA);
-  color: #fff; font-size: 1.05rem; box-shadow: 0 2px 8px rgba(37,99,235,.35);
-}
-.nav-links { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; margin-left: auto; }
-.nav-links a {
-  display: block; padding: 8px 14px; border-radius: 8px;
-  color: var(--text-mid); text-decoration: none; font-weight: 600; font-size: .95rem;
-  transition: background .16s, color .16s;
-}
-.nav-links a:hover { background: var(--accent-sf); color: var(--accent-hv); }
-.nav-cta {
-  padding: 9px 16px; border-radius: 9px; background: var(--text); color: #fff;
-  text-decoration: none; font-weight: 700; font-size: .93rem; white-space: nowrap;
-  transition: background .16s, transform .16s;
-}
-.nav-cta:hover { background: var(--accent); transform: translateY(-1px); }
-
-/* ============================ HERO ============================ */
+/* ---------- HERO ---------- */
 .hero {
   position: relative; overflow: hidden;
   padding: 76px 0 56px;
@@ -151,7 +36,7 @@ a { color: var(--accent); }
 }
 .hero h1 .hl { color: var(--accent); }
 .hero-sub {
-  margin-top: 18px; max-width: 68ch;
+  margin-top: 18px; max-width: 70ch;
   font-size: clamp(1rem, 1.5vw, 1.16rem); color: var(--text-mid); line-height: 1.9;
 }
 .hero-sub strong { color: var(--text); }
@@ -159,8 +44,7 @@ a { color: var(--accent); }
 
 /* 數據摘要列 */
 .stat-strip {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
-  margin-top: 42px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 42px;
 }
 .stat {
   background: var(--bg-elev); border: 1px solid var(--border);
@@ -172,35 +56,7 @@ a { color: var(--accent); }
 .stat-v { margin-top: 6px; font-size: 1.62rem; font-weight: 800; color: var(--text); letter-spacing: -.01em; }
 .stat-d { margin-top: 6px; font-size: .93rem; color: var(--text-mute); line-height: 1.7; }
 
-/* ============================ BUTTONS ============================ */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 12px 22px; border-radius: 10px; border: 1px solid transparent;
-  font-family: inherit; font-size: .98rem; font-weight: 700; line-height: 1.4;
-  text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: background .16s, color .16s, border-color .16s, transform .16s, box-shadow .16s;
-}
-.btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--accent); color: #fff; box-shadow: 0 2px 10px rgba(37,99,235,.3); }
-.btn.primary:hover { background: var(--accent-hv); }
-.btn.ghost { background: var(--bg-elev); color: var(--text); border-color: var(--border-2); }
-.btn.ghost:hover { border-color: var(--accent); color: var(--accent-hv); background: var(--accent-sf); }
-.btn.sm { padding: 9px 15px; font-size: .89rem; }
-.btn:focus-visible { outline-offset: 2px; }
-
-/* ============================ SECTION ============================ */
-.section { padding: 68px 0; }
-.section + .section { border-top: 1px solid var(--border); }
-.section-head { margin-bottom: 30px; }
-.section-tag {
-  display: inline-block; padding: 4px 13px; border-radius: 999px;
-  background: var(--bg-soft); border: 1px solid var(--border);
-  color: var(--text-mid); font-size: .84rem; font-weight: 700; letter-spacing: .08em;
-}
-.section h2 { margin: 14px 0 0; font-size: clamp(1.55rem, 3.2vw, 2.15rem); letter-spacing: -.01em; }
-.section-lead { margin-top: 12px; max-width: 74ch; color: var(--text-mid); font-size: 1.02rem; }
-
-/* ====================== 焦點全端專案 ====================== */
+/* ---------- 焦點專案 ---------- */
 .focus-card {
   position: relative; overflow: hidden;
   background: var(--bg-elev); border: 1px solid var(--border);
@@ -211,13 +67,13 @@ a { color: var(--accent); }
   background: linear-gradient(90deg, var(--accent), #60A5FA 45%, var(--v3));
 }
 .focus-body {
-  display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px;
-  padding: 42px 44px 38px;
+  display: grid; grid-template-columns: 1.06fr .94fr; gap: 38px;
+  padding: 40px 42px 34px;
 }
 .focus-badge {
   display: inline-flex; align-items: center; gap: 9px;
   padding: 6px 15px; border-radius: 999px;
-  background: var(--ok-sf); border: 1px solid #A7F3D0; color: var(--ok);
+  background: var(--ok-sf); border: 1px solid var(--ok-bd); color: var(--ok);
   font-size: .89rem; font-weight: 800;
 }
 .live-dot {
@@ -242,103 +98,37 @@ a { color: var(--accent); }
   content: "▸"; position: absolute; left: 4px; top: -1px;
   color: var(--accent); font-weight: 800;
 }
-.focus-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.focus-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
-.focus-side {
+.focus-metrics {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  padding: 0 42px 34px;
+}
+.focus-metrics .metric { background: var(--bg-soft); }
+
+/* 雙軌架構切換器 */
+.track-panel {
   background: var(--bg-soft); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 26px 26px 24px;
+  border-radius: var(--radius); padding: 22px 24px;
 }
-.focus-side h4 { font-size: .86rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-mute); }
-.focus-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
-.metric {
+.track-panel > h4 {
+  font-size: .84rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-mute);
+}
+.track-head { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.track-env {
+  font-family: var(--mono); font-size: .78rem; color: var(--text-mute);
+  padding: 9px 12px; border-radius: var(--radius-sm);
   background: var(--bg-elev); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 13px 15px;
 }
-.metric-v { font-size: 1.24rem; font-weight: 800; color: var(--accent); letter-spacing: -.01em; }
-.metric-k { margin-top: 2px; font-size: .83rem; color: var(--text-mute); line-height: 1.55; }
-.focus-note {
-  margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border-2);
-  font-size: .9rem; color: var(--text-mute); line-height: 1.75;
+.track-env b { color: var(--text); font-weight: 700; }
+.track-note {
+  margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-2);
+  font-size: .88rem; color: var(--text-mute); line-height: 1.75;
 }
+.track-note code { background: var(--bg-elev); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; color: var(--accent-hv); font-size: .88em; }
 
-/* ============================ 篩選列 ============================ */
-.filter-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-  margin: 26px 0 28px;
-}
-.filter-label { font-size: .9rem; font-weight: 700; color: var(--text-mute); margin-right: 4px; }
-.chip {
-  padding: 9px 18px; border-radius: 999px;
-  border: 1px solid var(--border-2); background: var(--bg-elev); color: var(--text-mid);
-  font-family: inherit; font-size: .93rem; font-weight: 700; cursor: pointer;
-  transition: background .16s, color .16s, border-color .16s;
-}
-.chip:hover { border-color: var(--accent); color: var(--accent-hv); }
-.chip[aria-pressed="true"] {
-  background: var(--accent); border-color: var(--accent); color: #fff;
-  box-shadow: 0 2px 8px rgba(37,99,235,.28);
-}
-.filter-count { margin-left: auto; font-size: .89rem; color: var(--text-mute); font-weight: 600; }
-
-/* ============================ 專案網格 ============================ */
-.grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px;
-}
-.card {
-  display: flex; flex-direction: column;
-  background: var(--bg-elev); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 26px 26px 24px;
-  box-shadow: var(--shadow); cursor: pointer;
-  transition: transform .18s, box-shadow .18s, border-color .18s;
-}
-.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--accent-bd); }
-.card.is-hidden { display: none; }
-.card:focus-visible { border-color: var(--accent); }
-
-.card-top { display: flex; align-items: center; gap: 10px; }
-.card-id {
-  padding: 4px 11px; border-radius: 7px;
-  background: var(--accent-sf); border: 1px solid var(--accent-bd);
-  color: var(--accent-hv); font-size: .82rem; font-weight: 800; letter-spacing: .06em;
-}
-.card-cat { font-size: .81rem; font-weight: 700; color: var(--text-mute); letter-spacing: .04em; }
-.card h3 { margin-top: 14px; font-size: 1.19rem; letter-spacing: -.01em; }
-.card-pos { margin-top: 9px; color: var(--text-mid); font-size: .95rem; line-height: 1.75; }
-.card-hl {
-  margin-top: 14px; padding: 11px 14px; border-radius: var(--radius-sm);
-  background: var(--bg-soft); border-left: 3px solid var(--accent);
-  font-size: .89rem; color: var(--text-mid); line-height: 1.7;
-}
-.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-.tag {
-  padding: 4px 10px; border-radius: 6px;
-  background: var(--bg-soft); border: 1px solid var(--border);
-  color: var(--text-mid); font-family: var(--mono); font-size: .8rem; font-weight: 600;
-}
-.card-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: auto; padding-top: 20px; }
-.card-meta {
-  margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-2);
-  font-size: .84rem; color: var(--text-mute); font-weight: 600;
-}
-
-/* ============================ 關於 ============================ */
+/* ---------- 關於 ---------- */
 .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-.panel {
-  background: var(--bg-elev); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow);
-}
-.panel h3 { font-size: 1.1rem; }
-.kv { margin-top: 18px; }
-.kv-row {
-  display: grid; grid-template-columns: 132px 1fr; gap: 14px;
-  padding: 11px 0; border-bottom: 1px dashed var(--border);
-}
-.kv-row:last-child { border-bottom: 0; }
-.kv-k { font-weight: 700; color: var(--text-mute); font-size: .92rem; }
-.kv-v { color: var(--text); font-size: .96rem; }
-.kv-v a { text-decoration: none; font-weight: 600; }
-.kv-v a:hover { text-decoration: underline; }
-
 .timeline { margin-top: 18px; }
 .tl-item {
   display: grid; grid-template-columns: 96px 1fr; gap: 16px;
@@ -348,149 +138,22 @@ a { color: var(--accent); }
 .tl-w { font-weight: 800; color: var(--accent); font-size: .92rem; }
 .tl-t { color: var(--text); font-weight: 700; font-size: .97rem; }
 .tl-d { color: var(--text-mute); font-size: .89rem; line-height: 1.7; }
-
 .keynote {
   margin-top: 22px; padding: 16px 20px; border-radius: var(--radius-sm);
   background: var(--accent-sf); border: 1px solid var(--accent-bd);
   color: var(--accent-hv); font-size: .93rem; font-weight: 600; line-height: 1.75;
 }
 
-/* ============================ FOOTER ============================ */
-.footer {
-  border-top: 1px solid var(--border); background: var(--bg-elev);
-  padding: 34px 0; margin-top: 0;
-}
-.footer-inner {
-  display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
-  max-width: var(--max-w); margin: 0 auto; padding: 0 24px;
-}
-.footer p { font-size: .9rem; color: var(--text-mute); }
-.footer a { text-decoration: none; font-weight: 700; }
-.footer a:hover { text-decoration: underline; }
-.kbd {
-  display: inline-block; padding: 1px 8px; border-radius: 6px;
-  background: var(--bg-soft); border: 1px solid var(--border-2);
-  border-bottom-width: 2px;
-  font-family: var(--mono); font-size: .82em; color: var(--text-mid); font-weight: 700;
-}
-
-/* ============================ MODAL ============================ */
-.modal {
-  position: fixed; inset: 0; z-index: 200;
-  display: flex; align-items: center; justify-content: center;
-  padding: 24px;
-  background: rgba(15,23,42,.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-}
-.modal-dialog {
-  display: flex; flex-direction: column;
-  width: min(940px, 100%); max-height: min(88vh, 900px);
-  background: var(--bg-elev); border-radius: 18px;
-  box-shadow: var(--shadow-lg); overflow: hidden;
-  animation: pop .18s ease-out;
-}
-@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.985); } }
-@media (prefers-reduced-motion: reduce) { .modal-dialog { animation: none; } }
-
-.modal-head {
-  display: flex; align-items: flex-start; gap: 18px;
-  padding: 22px 26px 18px; border-bottom: 1px solid var(--border);
-  background: var(--bg-soft);
-}
-.modal-head-main { flex: 1; min-width: 0; }
-.modal-head .card-id { margin-bottom: 10px; display: inline-block; }
-.modal-head h3 { font-size: clamp(1.2rem, 2.2vw, 1.5rem); letter-spacing: -.01em; }
-.modal-head p { margin-top: 8px; color: var(--text-mid); font-size: .95rem; line-height: 1.75; }
-.modal-tools { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-.counter {
-  padding: 6px 14px; border-radius: 999px;
-  background: var(--bg-elev); border: 1px solid var(--border-2);
-  font-family: var(--mono); font-size: .9rem; font-weight: 700; color: var(--text-mid);
-  white-space: nowrap;
-}
-.icon-btn {
-  width: 40px; height: 40px; border-radius: 10px;
-  display: grid; place-items: center;
-  border: 1px solid var(--border-2); background: var(--bg-elev);
-  color: var(--text-mid); font-size: 1.1rem; cursor: pointer;
-  transition: background .16s, color .16s, border-color .16s;
-}
-.icon-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-
-.modal-body { padding: 26px; overflow-y: auto; overscroll-behavior: contain; }
-.m-sec + .m-sec { margin-top: 26px; }
-.m-sec h4 {
-  display: flex; align-items: center; gap: 9px;
-  font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent);
-  padding-bottom: 9px; border-bottom: 1px solid var(--border);
-}
-.m-sec h4::before { content: "■"; font-size: .6em; }
-.m-sec ul { margin-top: 14px; }
-.m-sec li { color: var(--text-mid); font-size: .97rem; }
-.m-sec li strong { color: var(--text); }
-.m-sec code, .m-body code {
-  background: var(--bg-soft); border: 1px solid var(--border);
-  padding: 1px 6px; border-radius: 5px; color: var(--accent-hv); font-size: .88em;
-}
-.m-metrics {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px;
-}
-.m-metric {
-  background: var(--bg-soft); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 14px 16px;
-}
-.m-metric .v { font-size: 1.3rem; font-weight: 800; color: var(--accent); letter-spacing: -.01em; }
-.m-metric .k { margin-top: 3px; font-size: .83rem; color: var(--text-mute); line-height: 1.6; }
-
-.modal-foot {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
-  padding: 16px 26px; border-top: 1px solid var(--border); background: var(--bg-soft);
-}
-.modal-foot .hint {
-  margin-left: auto; font-size: .84rem; color: var(--text-mute);
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-}
-.nav-btn {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 16px; border-radius: 9px;
-  border: 1px solid var(--border-2); background: var(--bg-elev); color: var(--text-mid);
-  font-family: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
-  transition: background .16s, color .16s, border-color .16s;
-}
-.nav-btn:hover { border-color: var(--accent); color: var(--accent-hv); background: var(--accent-sf); }
-
-/* ============================ RWD ============================ */
 @media (max-width: 980px) {
-  .focus-body { grid-template-columns: 1fr; gap: 28px; padding: 34px 26px 30px; }
+  .focus-body { grid-template-columns: 1fr; gap: 26px; padding: 32px 26px 28px; }
+  .focus-metrics { grid-template-columns: repeat(2, 1fr); padding: 0 26px 28px; }
   .about-grid { grid-template-columns: 1fr; }
   .stat-strip { grid-template-columns: 1fr; }
-  .focus-metrics { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 }
 @media (max-width: 760px) {
-  body { font-size: 16px; }
-  .shell { padding: 0 18px; }
   .hero { padding: 52px 0 42px; }
-  .section { padding: 52px 0; }
-  .nav-inner { flex-wrap: wrap; gap: 10px 14px; padding: 10px 18px; }
-  .nav-links { width: 100%; margin-left: 0; overflow-x: auto; padding-bottom: 2px; }
-  .nav-links a { padding: 7px 11px; font-size: .9rem; white-space: nowrap; }
-  .nav-cta { font-size: .86rem; padding: 8px 13px; }
-  .grid { grid-template-columns: 1fr; }
-  .modal { padding: 0; align-items: flex-end; }
-  .modal-dialog { max-height: 92vh; border-radius: 18px 18px 0 0; }
-  .modal-head { padding: 18px 18px 14px; }
-  .modal-body { padding: 20px 18px; }
-  .modal-foot { padding: 14px 18px; }
-  .modal-foot .hint { width: 100%; margin-left: 0; }
-  .counter { font-size: .82rem; padding: 5px 11px; }
-  .kv-row { grid-template-columns: 1fr; gap: 2px; }
+  .focus-metrics { grid-template-columns: repeat(2, 1fr); padding: 0 18px 24px; }
   .tl-item { grid-template-columns: 1fr; gap: 4px; }
-  .filter-count { margin-left: 0; width: 100%; }
-}
-@media print {
-  .nav, .modal, .filter-bar, .card-actions, .focus-actions { display: none !important; }
-  body { background: #fff; }
 }
 </style>
 </head>
@@ -533,7 +196,6 @@ a { color: var(--accent); }
         <a class="btn ghost" href="https://github.com/NaroFeng/_se/" target="_blank" rel="noopener noreferrer">查看總 Repo ↗</a>
       </div>
 
-      <!-- 數據摘要列 -->
       <div class="stat-strip">
         <div class="stat">
           <div class="stat-k">核心專案</div>
@@ -576,11 +238,21 @@ a { color: var(--accent); }
             <h3>POS ＆ Online Ordering System</h3>
             <p class="focus-pos">全端上雲的雙軌架構 POS 點餐系統 —— 同一份 <code>src/</code> 支援本機與雲端兩種執行環境。</p>
 
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>本機開發好好的，一部署到 Worker 就壞 —— 因為 <code>workerd</code> 根本沒有檔案系統，圖片無處可放。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>用 <code>FileStorage</code> 介面統一兩種儲存：本機寫磁碟、雲端寫 D1 base64，同一份 <code>src/</code> 不改一行。</dd>
+              </div>
+            </dl>
+
             <ul class="focus-list">
-              <li><strong>雙軌架構</strong>：本機走 Node.js + <code>node:sqlite</code> + 磁碟 <code>uploads/</code>；雲端走 <code>workerd</code> + D1 base64 儲存 + Workers Static Assets。</li>
               <li><strong>安全設計</strong>：bcrypt 憑證驗證（明文格式一律視為無效）、<code>pin_lookup</code> SHA-256 索引加速登入、<code>ALLOW_REMOTE_ADMIN</code> 遠端寫入隔離與權限降級。</li>
               <li><strong>工程化</strong>：自建冪等遷移執行器（<code>schema_migrations</code> 記錄已套用檔案）、Unsplash 商品圖自動補齊。</li>
-              <li><strong>權限模型</strong>：Boss／Store Manager／Supervisor／Staff 四階級，權限由 <code>permissions</code> ＋ <code>role_permissions</code> 資料表驅動，前端動態渲染、後端 API 再驗一次。</li>
+              <li><strong>權限模型</strong>：Boss／Store Manager／Supervisor／Staff 四階級，權限由 <code>permissions</code> ＋ <code>role_permissions</code> 資料表驅動。</li>
             </ul>
 
             <div class="focus-actions">
@@ -590,19 +262,44 @@ a { color: var(--accent); }
             </div>
           </div>
 
-          <aside class="focus-side">
-            <h4>規模與驗證</h4>
-            <div class="focus-metrics">
-              <div class="metric"><div class="metric-v">4 級</div><div class="metric-k">角色權限階級</div></div>
-              <div class="metric"><div class="metric-v">5 個</div><div class="metric-k">D1 遷移檔（冪等）</div></div>
-              <div class="metric"><div class="metric-v">6 個</div><div class="metric-k">路由模組</div></div>
-              <div class="metric"><div class="metric-v">16 項</div><div class="metric-k">商品圖自動補齊</div></div>
+          <!-- 雙軌架構切換器 -->
+          <aside class="track-panel">
+            <h4>雙軌架構切換器</h4>
+            <div class="track-head">
+              <div class="switch" role="group" aria-label="切換執行環境">
+                <button type="button" id="trackLocal" aria-pressed="true">本機開發環境（Node.js）</button>
+                <button type="button" id="trackCloud" aria-pressed="false">雲端部署環境（workerd）</button>
+              </div>
+              <div class="track-env" id="trackEnvLabel"><b>本機</b> · server/local.ts · Node.js + @hono/node-server :8787</div>
             </div>
-            <p class="focus-note">
-              檔案儲存刻意改為「本機檔案」而非 R2 —— 因為實測確認 <code>workerd</code> 沒有檔案系統，
-              <code>node:fs</code> 寫檔會直接報 <code>not implemented</code>。兩種環境以 <code>FileStorage</code> 介面統一。
+
+            <div class="compare" id="trackCompare">
+              <div class="compare-row">
+                <div class="compare-k">資料庫</div>
+                <div class="compare-v" id="trackDb"></div>
+              </div>
+              <div class="compare-row">
+                <div class="compare-k">圖片儲存</div>
+                <div class="compare-v" id="trackImages"></div>
+              </div>
+              <div class="compare-row">
+                <div class="compare-k">權限策略</div>
+                <div class="compare-v" id="trackAuth"></div>
+              </div>
+            </div>
+
+            <p class="track-note">
+              同一份 <code>src/routes/**</code> 兩邊都能跑：<code>server/d1-local.ts</code> 用 Node 內建
+              <code>node:sqlite</code> 包出 D1 相容層，因此後端路由完全不必修改。
             </p>
           </aside>
+        </div>
+
+        <div class="focus-metrics metric-grid">
+          <div class="metric"><div class="metric-v">4 級</div><div class="metric-k">角色權限階級</div></div>
+          <div class="metric"><div class="metric-v">5 個</div><div class="metric-k">D1 遷移檔（冪等）</div></div>
+          <div class="metric"><div class="metric-v">6 個</div><div class="metric-k">後端路由模組</div></div>
+          <div class="metric"><div class="metric-v">16 項</div><div class="metric-k">商品圖自動補齊</div></div>
         </div>
       </article>
     </div>
@@ -615,7 +312,7 @@ a { color: var(--accent); }
         <span class="section-tag">COURSE PROJECTS</span>
         <h2>課程實作專案</h2>
         <p class="section-lead">
-          依序為本學期 6 份已完成作業。點任一張卡片可開啟「架構講解」詳情彈窗；
+          依序為本學期 6 份已完成作業。點任一張卡片可開啟「快速摘要」彈窗；
           彈窗內可用 <span class="kbd">←</span> / <span class="kbd">→</span> 連續切換專案，方便上台不靠滑鼠講解。
         </p>
       </div>
@@ -638,17 +335,25 @@ a { color: var(--accent); }
             <span class="card-cat">工具與底層</span>
           </div>
           <h3>寫一個 curl</h3>
-          <p class="card-pos">跨語言手刻 HTTP GET Request，證明協定與語言無關。</p>
-          <div class="card-hl">三種語言實作同一個 GET：別人寫好的 C 執行檔 → 自己開 TCP／TLS → 換 .NET 重寫一次。</div>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>curl 一直是个黑盒子 —— 不知道它到底送了什麼封包出去，出了問題也無從查起。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>同一個 GET request 用 Bash／Python socket／PowerShell .NET 各手刻一次，逐層看見 TCP／TLS／HTTP。</dd>
+            </div>
+          </dl>
           <div class="tags">
             <span class="tag">Bash</span><span class="tag">Python Socket</span><span class="tag">PowerShell .NET</span>
           </div>
+          <div class="card-meta">33 項自動化測試（10 Shell／9 Python／14 PowerShell）</div>
           <div class="card-actions">
             <a class="btn primary sm" href="./HW01-curl/index.html" target="_blank" rel="noopener noreferrer">互動展示頁 ↗</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw1">架構講解</button>
+            <button class="btn ghost sm" type="button" data-open-modal="hw1">快速摘要</button>
             <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW01-curl" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           </div>
-          <div class="card-meta">33 項自動化測試（10 Shell／9 Python／14 PowerShell）</div>
         </article>
 
         <!-- ============ HW2 ============ -->
@@ -658,16 +363,24 @@ a { color: var(--accent); }
             <span class="card-cat">Web 與系統</span>
           </div>
           <h3>金門大學校務系統</h3>
-          <p class="card-pos">標準四層架構與完整自動化測試驗證的校務管理系統。</p>
-          <div class="card-hl">資料／服務／路由／前端四層分離；權限模型、CSV 批次匯入、AJAX partial 路由。</div>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>選單、公告、人員權限散落各處，改一個欄位要動十幾個檔案，沒人敢改、也測不動。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>資料／服務／路由／前端四層分離，選單與權限都變成資料表 CRUD —— 改設定不改程式。</dd>
+            </div>
+          </dl>
           <div class="tags">
-            <span class="tag">Flask 3</span><span class="tag">SQLite</span><span class="tag">Vanilla JS</span><span class="tag">pytest</span><span class="tag">Playwright</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn primary sm" type="button" data-open-modal="hw2">架構講解</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW02-school_system" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <span class="tag">Flask 3</span><span class="tag">SQLite</span><span class="tag">pytest</span>
           </div>
           <div class="card-meta">pytest 106 ＋ node:test 17 ＋ Playwright E2E 5 支</div>
+          <div class="card-actions">
+            <button class="btn primary sm" type="button" data-open-modal="hw2">快速摘要</button>
+            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW02-school_system" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
         </article>
 
         <!-- ============ HW3 ============ -->
@@ -677,16 +390,25 @@ a { color: var(--accent); }
             <span class="card-cat">AI 與機器人</span>
           </div>
           <h3>記憶圖譜 SynapseBrain</h3>
-          <p class="card-pos">結合本地 LLM 的「個人脈絡編譯器」與動態記憶圖譜。</p>
-          <div class="card-hl">圖譜 → 編譯成系統提示 → 解析 <code>brain-update</code> 回寫，「跟 AI 聊天」本身就是大腦生長。</div>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>每個 LLM 都是失憶的；聊天紀錄越存越長，重點反而抓不到，每次都要手貼一大段系統提示。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>記憶存成帶權重的知識圖譜，編譯成外部 AI 的系統提示，再從回覆中的 <code>brain-update</code> 回寫權重。</dd>
+            </div>
+          </dl>
           <div class="tags">
-            <span class="tag">FastAPI</span><span class="tag">SQLite</span><span class="tag">Vis-Network</span><span class="tag">Ollama</span>
+            <span class="tag">FastAPI</span><span class="tag">SQLite</span><span class="tag">Ollama</span>
           </div>
+          <div class="card-meta">38 個測試函式 · 事件驅動權重衰減</div>
           <div class="card-actions">
-            <button class="btn primary sm" type="button" data-open-modal="hw3">架構講解</button>
+            <a class="btn primary sm" href="./demos/hw3-synapse.html">互動演示 →</a>
+            <button class="btn ghost sm" type="button" data-open-modal="hw3">快速摘要</button>
             <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW03-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           </div>
-          <div class="card-meta">38 個測試函式 · 11 個 API 端點 · 事件驅動權重衰減</div>
         </article>
 
         <!-- ============ HW5 ============ -->
@@ -696,16 +418,25 @@ a { color: var(--accent); }
             <span class="card-cat">AI 與機器人</span>
           </div>
           <h3>ROS 2 跨樓層巡檢機器人</h3>
-          <p class="card-pos">4 微服務協作與 Digital Twin 仿真的自主跨樓層巡檢系統。</p>
-          <div class="card-hl">機器人自己搭電梯：按鈕視覺＋觸覺雙重確認、FSM 狀態機、跨樓層地圖切換。</div>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>機器人跨樓層只要一個感測器誤判（面板反光、其實沒按實），就會自信地按錯樓層並卡死。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>視覺＋觸覺雙重確認，失敗就轉 RECOVER；中央大腦再依失敗紀錄自適應門檻與按壓時長。</dd>
+            </div>
+          </dl>
           <div class="tags">
-            <span class="tag">ROS 2 Humble</span><span class="tag">FastAPI</span><span class="tag">PostgreSQL</span><span class="tag">Docker Compose</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn primary sm" type="button" data-open-modal="hw5">架構講解</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW05-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <span class="tag">ROS 2 Humble</span><span class="tag">FastAPI</span><span class="tag">PostgreSQL</span>
           </div>
           <div class="card-meta">4 個微服務 · 跨樓層實測 29 / 29 事件寫入成功</div>
+          <div class="card-actions">
+            <a class="btn primary sm" href="./demos/hw5-ros2-fsm.html">互動演示 →</a>
+            <button class="btn ghost sm" type="button" data-open-modal="hw5">快速摘要</button>
+            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW05-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
         </article>
 
         <!-- ============ HW6 ============ -->
@@ -715,16 +446,25 @@ a { color: var(--accent); }
             <span class="card-cat">Web 與系統</span>
           </div>
           <h3>履歷問卷蒐集系統</h3>
-          <p class="card-pos">標準三層測試金字塔與網頁互動測試控制台實踐。</p>
-          <div class="card-hl">Unit／Web API／E2E 三層共用同一份驗證規則，<code>/test-docs</code> 頁面可直接在瀏覽器跑測試。</div>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>人工點測容易漏掉邊界條件，測試一跑就把正式資料庫與上傳資料弄髒，沒人敢再跑第二次。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>業務規則抽成純函式，Unit／API／E2E 三層共用同一份規則，測試全程寫入 <code>tmp_path</code> 沙盒。</dd>
+            </div>
+          </dl>
           <div class="tags">
-            <span class="tag">FastAPI</span><span class="tag">sqlite3</span><span class="tag">Tailwind CDN</span><span class="tag">pytest</span>
-          </div>
-          <div class="card-actions">
-            <button class="btn primary sm" type="button" data-open-modal="hw6">架構講解</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <span class="tag">FastAPI</span><span class="tag">sqlite3</span><span class="tag">pytest</span>
           </div>
           <div class="card-meta">43 個測試函式 · 97 個測試案例</div>
+          <div class="card-actions">
+            <a class="btn primary sm" href="./demos/hw6-test-pyramid.html">互動演示 →</a>
+            <button class="btn ghost sm" type="button" data-open-modal="hw6">快速摘要</button>
+            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
         </article>
 
         <!-- ============ HW7 ============ -->
@@ -734,17 +474,26 @@ a { color: var(--accent); }
             <span class="card-cat">工具與底層</span>
           </div>
           <h3>html-block-assembler</h3>
-          <p class="card-pos">已正式發佈至 npm 的初學者向建置期 HTML 區塊組裝 CLI。</p>
-          <div class="card-hl">把重複 HTML 拆成區塊檔，<code>&lt;block src="..."&gt;</code> 一行組裝；編譯輸出直接落在根目錄，路徑不用改。</div>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>靜態網站想共用 Navbar／Footer，卻得為此導入 React／Vite；不導入就變成改一處要手動改 20 頁。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>建置期把區塊檔組裝成完整網頁，零框架門檻，輸出直接落在根目錄，資源路徑完全不用改。</dd>
+            </div>
+          </dl>
           <div class="tags">
-            <span class="tag">Node.js 18+</span><span class="tag">node-html-parser</span><span class="tag">chokidar</span><span class="tag">npm CLI</span>
+            <span class="tag">Node.js 18+</span><span class="tag">node-html-parser</span><span class="tag">npm CLI</span>
           </div>
+          <div class="card-meta">已發佈 npm 套件 · 巢狀引用／slot／循環防護</div>
           <div class="card-actions">
-            <a class="btn primary sm" href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npm 套件頁 ↗</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw7">架構講解</button>
+            <a class="btn primary sm" href="./demos/hw7-assembler.html">互動演示 →</a>
+            <button class="btn ghost sm" type="button" data-open-modal="hw7">快速摘要</button>
+            <a class="btn ghost sm" href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npm ↗</a>
             <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           </div>
-          <div class="card-meta">3 個 CLI 指令 · 巢狀引用／slot／循環防護／嚴格語法檢查</div>
         </article>
 
       </div>
@@ -853,6 +602,7 @@ a { color: var(--accent); }
 
   /* ==========================================================
      專案資料（單一事實來源，內容皆對照各專案 README）
+     順序即 Modal 頁碼順序：pos(1) hw1(2) hw2(3) hw3(4) hw5(5) hw6(6) hw7(7)
      ========================================================== */
   var PROJECTS = [
     {
@@ -951,7 +701,8 @@ a { color: var(--accent); }
         { v: "8800–8820", k: "動態埠掃描範圍" }
       ],
       links: [
-        { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW03-", primary: true }
+        { label: "互動演示 →", href: "./demos/hw3-synapse.html", primary: true },
+        { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW03-" }
       ]
     },
     {
@@ -962,7 +713,7 @@ a { color: var(--accent); }
       highlights: [
         "<strong>4 個微服務</strong>：<code>web-frontend</code>（Nginx 代理 <code>/api/*</code> 與 <code>/rosbridge</code>）、<code>web-backend</code>（FastAPI 業務邏輯與記憶體快取）、<code>ros2-bridge</code>（rosbridge + 巡檢 FSM）、<code>db</code>（PostgreSQL 15），以 Docker Compose 編排。",
         "<strong>Web ↔ ROS 雙通道</strong>：WebSocket（rosbridge 9090）走即時狀態與影像串流，REST（8080）走控制指令，兩條通道都經 Nginx 代理，前端只對同一網域發送請求。",
-        "<strong>跨樓層狀態機</strong>：IDLE → NAV_TO_ELEVATOR → DETECT_BUTTON → PRESS_BUTTON → WAIT_ELEVATOR → ENTER_ELEVATOR → RIDE_ELEVATOR → EXIT_ELEVATOR → SWITCH_MAP → NAV_TO_TARGET → INSPECTING，每次轉移都寫入巡檢日誌。",
+        "<strong>跨樓層狀態機</strong>：IDLE → APPROACHING_ELEVATOR → WAITING_ELEVATOR → ENTERING_ELEVATOR → MOVING_FLOOR → EXITING_ELEVATOR → INSPECTING，每次轉移都寫入巡檢日誌。",
         "<strong>按鈕視覺＋觸覺雙重確認</strong>：以 Template Matching 比對相似度、門檻預設 0.75，之後再由力感測器／行程開關回報是否確實觸發；兩者不一致即中止並記錄警告，避免「自信地按錯樓層」。",
         "<strong>Digital Twin</strong>：Gazebo 數位孿生環境，偽 LiDAR 讓門開關「真的被感知到」（門關 1.0m → 門開 3.5m）、偽相機讓被叫的樓層按鈕點亮；7 階段 headless 閉環驗證不需 GUI。",
         "<strong>中央大腦閉環</strong>：機器人回報失敗次數後，中央大腦自動調高按壓時長、放寬視覺門檻；並驗證 2500ms 經 8 次成功後收斂回 1420ms，防止單向漂移。",
@@ -976,7 +727,8 @@ a { color: var(--accent); }
         { v: "4 種", k: "HAL 硬體模式（可自動降級）" }
       ],
       links: [
-        { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW05-", primary: true }
+        { label: "互動演示 →", href: "./demos/hw5-ros2-fsm.html", primary: true },
+        { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW05-" }
       ]
     },
     {
@@ -1001,7 +753,8 @@ a { color: var(--accent); }
         { v: "1 張", k: "資料表 submissions" }
       ],
       links: [
-        { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW06-", primary: true }
+        { label: "互動演示 →", href: "./demos/hw6-test-pyramid.html", primary: true },
+        { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW06-" }
       ]
     },
     {
@@ -1026,14 +779,17 @@ a { color: var(--accent); }
         { v: "node --test", k: "內建測試框架，零額外測試依賴" }
       ],
       links: [
-        { label: "npm 套件頁 ↗", href: "https://www.npmjs.com/package/html-block-assembler", primary: true },
+        { label: "互動演示 →", href: "./demos/hw7-assembler.html", primary: true },
+        { label: "npm 套件頁 ↗", href: "https://www.npmjs.com/package/html-block-assembler" },
         { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW07-" }
       ]
     }
   ];
 
+  var TOTAL = PROJECTS.length;
+
   /* ==========================================================
-     Modal 控制
+     Modal 控制（含 URL Hash 同步）
      ========================================================== */
   var modal = document.getElementById("projectModal");
   var modalDialog = document.getElementById("modalDialog");
@@ -1059,6 +815,12 @@ a { color: var(--accent); }
     return -1;
   }
 
+  /** 目前的 URL hash 是否對應到某個專案 */
+  function hashId() {
+    var h = (window.location.hash || "").replace(/^#/, "");
+    return byId(h) >= 0 ? h : null;
+  }
+
   function render(index) {
     var p = PROJECTS[index];
     current = index;
@@ -1066,7 +828,7 @@ a { color: var(--accent); }
     elBadge.textContent = p.badge;
     elTitle.textContent = p.title;
     elPosition.innerHTML = p.position;
-    elCounter.textContent = (index + 1) + " / " + PROJECTS.length;
+    elCounter.textContent = (index + 1) + " / " + TOTAL;
 
     elHighlights.innerHTML = "";
     p.highlights.forEach(function (h) {
@@ -1110,29 +872,67 @@ a { color: var(--accent); }
     });
   }
 
-  function openModal(id) {
-    var idx = byId(id);
-    if (idx < 0) return;
-    lastFocused = document.activeElement;
-    render(idx);
+  function showModal() {
     modal.hidden = false;
     document.body.classList.add("modal-open");
-    btnClose.focus();
   }
 
-  function closeModal() {
+  function hideModal() {
+    if (modal.hidden) return;
     modal.hidden = true;
     document.body.classList.remove("modal-open");
     if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
   }
 
-  function step(delta) {
-    var next = (current + delta + PROJECTS.length) % PROJECTS.length;
-    render(next);
+  /**
+   * 開啟 Modal。
+   * opts.pushHistory !== false → push 一筆 history，
+   *   讓瀏覽器「上一頁」是「關閉 Modal」而不是「離開網站」。
+   */
+  function openModal(id, opts) {
+    opts = opts || {};
+    var idx = byId(id);
+    if (idx < 0) return;
+    if (!lastFocused) lastFocused = document.activeElement;
+    render(idx);
+    showModal();
+    btnClose.focus();
+    try {
+      if (opts.pushHistory === false) {
+        history.replaceState({ seModal: id }, "", "#" + id);
+      } else {
+        history.pushState({ seModal: id }, "", "#" + id);
+      }
+    } catch (e) {
+      window.location.hash = id;
+    }
   }
 
-  /* 點擊卡片或「架構講解」按鈕 → 開啟 Modal
-     注意：卡片內的錨點連結優先，不應被卡片本身攔截開啟 Modal */
+  /** 關閉 Modal：若這筆 history 是本頁 push 的，就 back 回去讓網址同步復原 */
+  function closeModal() {
+    var state = null;
+    try { state = window.history.state; } catch (e) { state = null; }
+    hideModal();
+    if (state && state.seModal) {
+      try { window.history.back(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  /**
+   * 鍵盤切換：嚴格 1 → 2 → 3 → … → N → 1 的循序循環，
+   * 絕不跳號（delta 只允許 ±1）。
+   */
+  function step(delta) {
+    var n = PROJECTS.length;
+    var next = (current + delta + n) % n;   // delta = +1 / -1 時保證逐一前進
+    render(next);
+    try {
+      history.replaceState({ seModal: PROJECTS[next].id }, "", "#" + PROJECTS[next].id);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* 點擊卡片或「快速摘要」按鈕 → 開啟 Modal
+     卡片內的錨點連結優先，不應被卡片本身攔截開啟 Modal */
   document.addEventListener("click", function (e) {
     var t = e.target;
     var anchor = t.closest ? t.closest("a[href]") : null;
@@ -1151,6 +951,23 @@ a { color: var(--accent); }
   btnClose.addEventListener("click", closeModal);
   btnPrev.addEventListener("click", function () { step(-1); });
   btnNext.addEventListener("click", function () { step(1); });
+
+  /* 瀏覽器 Back / Forward → 依 history.state 決定顯示或關閉 */
+  window.addEventListener("popstate", function (e) {
+    var st = e.state;
+    if (st && st.seModal && byId(st.seModal) >= 0) {
+      render(byId(st.seModal));
+      showModal();
+    } else {
+      hideModal();
+    }
+  });
+
+  /* 手動改網址 hash（例如貼上 #hw3）→ 開啟對應 Modal */
+  window.addEventListener("hashchange", function () {
+    var id = hashId();
+    if (id && modal.hidden) openModal(id, { pushHistory: false });
+  });
 
   /* 全域鍵盤：Esc 關閉、← / → 切換 */
   document.addEventListener("keydown", function (e) {
@@ -1188,6 +1005,46 @@ a { color: var(--accent); }
       }
     }
   });
+
+  /* 起始網址若帶 #pos / #hw2 之類的 hash → 直接開啟對應 Modal */
+  (function initFromHash() {
+    var id = hashId();
+    if (id) openModal(id);
+  })();
+
+  /* ==========================================================
+     焦點專案：雙軌架構切換器
+     ========================================================== */
+  var TRACKS = {
+    local: {
+      label: "<b>本機</b> · server/local.ts · Node.js + @hono/node-server :8787",
+      db: "<span class='hi'>node:sqlite</span> —— 直接開啟 wrangler <code>--local</code> 建立的<strong>同一份 SQLite</strong>（<code>server/d1-local.ts</code> 提供 D1Database 相容層）",
+      images: "本機檔案 <code>uploads/&lt;key&gt;</code> —— <code>LocalDiskStorage</code> 以 <code>node:fs</code> 寫入磁碟，開檔即看、體感快",
+      auth: "<span class='hi'>完整可用</span> —— hostname 為 <code>localhost</code>／<code>127.0.0.1</code> 時，管理寫入與 Boss 權限皆不設限"
+    },
+    cloud: {
+      label: "<b>雲端</b> · Cloudflare Worker (workerd) · Workers Static Assets + SPA fallback",
+      db: "雲端 <span class='hi'>D1</span> 資料庫 —— 使用 <code>wrangler.toml</code> 的 <code>database_id</code>，與本機是<strong>各自獨立</strong>的資料庫",
+      images: "D1 <code>uploads</code> 資料表 —— <code>D1BlobStorage</code> 以 <strong>base64 TEXT</strong> 存放（不用 BLOB，避免序列化失真）",
+      auth: "<span class='hi'>預設鎖死</span> —— 未設 <code>ALLOW_REMOTE_ADMIN</code> 時封鎖高風險寫入，並把 Boss <strong>降級為 Store Manager</strong> 後重新判權限"
+    }
+  };
+
+  var btnLocal = document.getElementById("trackLocal");
+  var btnCloud = document.getElementById("trackCloud");
+
+  function setTrack(key) {
+    var t = TRACKS[key];
+    btnLocal.setAttribute("aria-pressed", key === "local" ? "true" : "false");
+    btnCloud.setAttribute("aria-pressed", key === "cloud" ? "true" : "false");
+    document.getElementById("trackEnvLabel").innerHTML = t.label;
+    document.getElementById("trackDb").innerHTML = t.db;
+    document.getElementById("trackImages").innerHTML = t.images;
+    document.getElementById("trackAuth").innerHTML = t.auth;
+  }
+  btnLocal.addEventListener("click", function () { setTrack("local"); });
+  btnCloud.addEventListener("click", function () { setTrack("cloud"); });
+  setTrack("local");
 
   /* ==========================================================
      分類篩選

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>互動演示 · 三層測試金字塔 | 現代軟體工程</title>
+<meta name="description" content="履歷問卷蒐集系統：Unit／Web API／E2E 三層測試金字塔互動台，43 個測試函式、97 個測試案例，零正式資料庫污染。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../showcase.css">
+<style>
+/* ---------- 本頁專用 ---------- */
+.pyr-layout { display: grid; grid-template-columns: .95fr 1.05fr; gap: 20px; align-items: start; }
+.pyr-layout > * { min-width: 0; }
+
+.pyr-box {
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
+  min-width: 0;
+}
+.pyr-svg { display: block; width: 100%; height: auto; }
+.pyr-band { cursor: pointer; transition: opacity .2s; }
+.pyr-band path { transition: fill .25s, stroke .25s, stroke-width .25s; }
+.pyr-band:hover path { stroke-width: 3; }
+.pyr-band:focus { outline: none; }
+.pyr-band:focus-visible path { stroke: var(--text); stroke-width: 3.5; }
+.pyr-band.dim { opacity: .42; }
+.pyr-label { font: 800 17px var(--sans); fill: #fff; pointer-events: none; }
+.pyr-sub { font: 600 11.5px var(--mono); fill: rgba(255,255,255,.88); pointer-events: none; }
+.pyr-cap { font: 700 12px var(--sans); fill: var(--text-mute); pointer-events: none; }
+
+.pyr-detail { display: grid; gap: 16px; min-width: 0; }
+.pyr-detail > * { min-width: 0; }
+.pyr-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pyr-tier {
+  padding: 5px 13px; border-radius: 8px;
+  font-family: var(--mono); font-size: .82rem; font-weight: 800; color: #fff;
+}
+.pyr-file { font-family: var(--mono); font-size: .82rem; color: var(--text-mute); overflow-wrap: anywhere; }
+.pyr-goal { font-size: 1rem; color: var(--text); line-height: 1.85; overflow-wrap: anywhere; }
+.pyr-rows { display: grid; gap: 10px; }
+.pyr-row {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px;
+  padding: 12px 14px; border-radius: var(--radius-sm);
+  background: var(--bg-soft); border: 1px solid var(--border);
+}
+.pyr-row .k { font-size: .82rem; font-weight: 800; color: var(--text-mute); }
+.pyr-row .v { font-size: .93rem; color: var(--text-mid); line-height: 1.75; min-width: 0; overflow-wrap: anywhere; }
+.pyr-row .v code { background: var(--bg-elev); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; color: var(--accent-hv); font-size: .88em; overflow-wrap: anywhere; }
+
+.pyr-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.pyr-stat {
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 16px; box-shadow: var(--shadow);
+}
+.pyr-stat .v { font-size: 1.5rem; font-weight: 800; color: var(--accent); letter-spacing: -.01em; }
+.pyr-stat .k { font-size: .82rem; color: var(--text-mute); margin-top: 2px; }
+
+.pyr-isolation {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border-radius: var(--radius);
+  background: var(--ok-sf); border: 1px solid var(--ok-bd); margin-top: 18px;
+}
+.pyr-isolation .ico { font-size: 1.1rem; }
+.pyr-isolation .tx { font-size: .92rem; color: var(--ok); line-height: 1.75; font-weight: 600; }
+
+@media (max-width: 980px) { .pyr-layout { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .pyr-stats { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ============================ NAV ============================ -->
+<header class="nav demo-nav">
+  <div class="nav-inner">
+    <a class="back-link" href="../index.html">← 返回期末總覽</a>
+    <span class="demo-title">三層測試金字塔<small>HW6 · 履歷問卷蒐集系統</small></span>
+    <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </div>
+</header>
+
+<!-- ============================ HERO ============================ -->
+<section class="demo-hero">
+  <div class="shell">
+    <span class="section-tag">INTERACTIVE DEMO · HW6</span>
+    <h1>讓測試可以一直跑，而且不會弄髒正式資料</h1>
+    <p class="lead">
+      點擊金字塔的任一層，會顯示該層的測試目標與隔離策略；再按「模擬執行」，
+      終端機會<strong>逐條印出真實的測試案例與耗時</strong> —— 案例名稱直接取自專案的 pytest 快取。
+    </p>
+
+    <div class="why-how">
+      <div class="callout pain">
+        <div class="co-label">為什麼做這個？（痛點）</div>
+        <div class="co-body">
+          人工點測容易漏掉邊界條件（雙副檔名繞過、跨過 50 年的年資、路徑穿越檔名）；
+          更麻煩的是，<strong>測試一跑就把正式資料庫與上傳資料弄髒</strong> ——
+          沒人敢再跑第二次，於是測試從「安全網」變成「負擔」。
+        </div>
+      </div>
+      <div class="callout solution">
+        <div class="co-label">怎麼解決？（核心機制）</div>
+        <div class="co-body">
+          業務規則抽成<strong>純函式</strong>，Unit／Web API／E2E 三層共用同一份判斷；
+          測試一律寫入 <code>tmp_path</code> 沙盒（E2E 連伺服器都在子行程、用獨立暫存 SQLite）——
+          <strong>零正式資料庫污染</strong>，所以測試可以放心地一直跑。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BODY ============================ -->
+<section class="demo-body">
+  <div class="shell">
+
+    <div class="pyr-stats">
+      <div class="pyr-stat"><div class="v">43 個</div><div class="k">測試函式</div></div>
+      <div class="pyr-stat"><div class="v">97 個</div><div class="k">測試案例</div></div>
+      <div class="pyr-stat"><div class="v">3 層</div><div class="k">Unit ／ Web API ／ E2E</div></div>
+    </div>
+
+    <div class="pyr-layout">
+
+      <!-- ============ 金字塔 ============ -->
+      <div class="pyr-box">
+        <svg class="pyr-svg" id="pyr" viewBox="0 0 520 380" role="group" aria-label="測試金字塔：三層可點擊">
+          <!-- E2E（頂層） -->
+          <g class="pyr-band" data-layer="e2e" tabindex="0" role="button" aria-label="E2E 層">
+            <path d="M260 24 L333 130 L187 130 Z" fill="#7C3AED" stroke="#fff" stroke-width="2.5"/>
+            <text class="pyr-label" x="260" y="98" text-anchor="middle">E2E</text>
+            <text class="pyr-sub" x="260" y="117" text-anchor="middle">9 個測試函式 · 9 案例</text>
+          </g>
+          <!-- Web API（中層） -->
+          <g class="pyr-band" data-layer="api" tabindex="0" role="button" aria-label="Web API 層">
+            <path d="M187 134 L333 134 L406 240 L114 240 Z" fill="#2563EB" stroke="#fff" stroke-width="2.5"/>
+            <text class="pyr-label" x="260" y="186" text-anchor="middle">Web API</text>
+            <text class="pyr-sub" x="260" y="205" text-anchor="middle">21 個測試函式 · 21 案例</text>
+            <text class="pyr-sub" x="260" y="221" text-anchor="middle">毫秒級</text>
+          </g>
+          <!-- Unit（底層） -->
+          <g class="pyr-band" data-layer="unit" tabindex="0" role="button" aria-label="Unit 層">
+            <path d="M114 244 L406 244 L480 350 L40 350 Z" fill="#047857" stroke="#fff" stroke-width="2.5"/>
+            <text class="pyr-label" x="260" y="292" text-anchor="middle">Unit</text>
+            <text class="pyr-sub" x="260" y="312" text-anchor="middle">13 個測試函式 · 67 案例</text>
+            <text class="pyr-sub" x="260" y="330" text-anchor="middle">數毫秒</text>
+          </g>
+          <!-- 側標註 -->
+          <text class="pyr-cap" x="490" y="82" text-anchor="end">少而慢</text>
+          <text class="pyr-cap" x="490" y="196" text-anchor="end">HTTP 契約</text>
+          <text class="pyr-cap" x="490" y="300" text-anchor="end">多而快</text>
+        </svg>
+        <p class="demo-note" style="text-align:center;margin-top:12px">
+          點擊任一層查看該層的測試目標與隔離策略
+        </p>
+      </div>
+
+      <!-- ============ 層級詳情 + 執行器 ============ -->
+      <div class="pyr-detail">
+        <div class="panel">
+          <div class="pyr-detail-head">
+            <span class="pyr-tier" id="dTier">Unit</span>
+            <span class="pyr-file" id="dFile">tests/test_unit.py</span>
+          </div>
+          <p class="pyr-goal" id="dGoal" style="margin-top:14px"></p>
+          <div class="pyr-rows" style="margin-top:16px">
+            <div class="pyr-row"><div class="k">測試邊界</div><div class="v" id="dBoundary"></div></div>
+            <div class="pyr-row"><div class="k">隔離策略</div><div class="v" id="dIsolation"></div></div>
+            <div class="pyr-row"><div class="k">執行成本</div><div class="v" id="dCost"></div></div>
+            <div class="pyr-row"><div class="k">代表案例</div><div class="v" id="dExamples"></div></div>
+          </div>
+
+          <div class="pyr-isolation">
+            <span class="ico">🛡️</span>
+            <span class="tx">
+              使用獨立暫存 SQLite／零正式資料庫污染 —— 測試不會寫入正式的
+              <code>data/resume.db</code> 與 <code>uploads/</code>。
+            </span>
+          </div>
+        </div>
+
+        <div class="term">
+          <div class="term-head">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span>模擬測試執行（pytest -v）</span>
+          </div>
+          <pre class="term-body" id="outTerm">選一層並按「▶ 模擬執行選定層級測試」開始。</pre>
+        </div>
+
+        <div class="demo-toolbar" style="margin:0">
+          <button class="btn primary" type="button" id="btnRun">▶ 模擬執行選定層級測試</button>
+          <button class="btn ghost" type="button" id="btnClear">清除終端機</button>
+          <span class="spacer"></span>
+          <span class="demo-note" style="margin:0">案例名稱取自專案 pytest 快取的真實 nodeid</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:22px">
+      <h3>🧪 隔離是怎麼做到的</h3>
+      <div class="kv" style="margin-top:14px">
+        <div class="kv-row"><div class="kv-k">tmp_path</div><div class="kv-v">每個 API 測試案例都拿到 <code>tmp_path/data/resume.db</code> 與 <code>tmp_path/uploads</code>，正式資料完全不受影響。</div></div>
+        <div class="kv-row"><div class="kv-k">子行程沙盒</div><div class="kv-v">E2E 伺服器在獨立沙盒啟動，以 <code>RESUME_DB_PATH</code>／<code>RESUME_UPLOAD_DIR</code> 指向沙盒路徑。</div></div>
+        <div class="kv-row"><div class="kv-k">匯入順序</div><div class="kv-v"><code>conftest.py</code> <strong>先</strong>設定環境變數、<strong>後</strong> <code>import app.main</code>，避免模組層級的 <code>app = create_app()</code> 碰到正式路徑。</div></div>
+        <div class="kv-row"><div class="kv-k">Mock 圖片</div><div class="kv-v">用 <code>io.BytesIO</code> + <code>zlib</code> 即時產生合法 PNG，repo 內不放二進位素材。</div></div>
+        <div class="kv-row"><div class="kv-k">防遞迴</div><div class="kv-v">網頁執行器的子行程再包一層 <code>tempfile.TemporaryDirectory()</code>，執行完即刪除。</div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>現代軟體工程 · 期末成果展示 · HW6 互動演示</p>
+    <p><a href="../index.html">← 返回期末總覽</a> ｜ <a href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==========================================================
+     真實測試案例（取自 tests/.pytest_cache/v/cache/nodeids）
+     ========================================================== */
+  var UNIT = [
+    "test_generate_safe_filename_handles_empty_input",
+    "test_generate_safe_filename_is_unique_per_call",
+    "test_generate_safe_filename_preserves_extension[a.b.jpeg-.jpeg]",
+    "test_generate_safe_filename_preserves_extension[noext-.bin]",
+    "test_generate_safe_filename_preserves_extension[photo.JPG-.jpg]",
+    "test_generate_safe_filename_preserves_extension[photo.png-.png]",
+    "test_generate_safe_filename_preserves_extension[photo.webp-.webp]",
+    "test_generate_safe_filename_removes_directory_components[../../etc/passwd.png]",
+    "test_generate_safe_filename_removes_directory_components[..\\..\\Windows\\System32\\evil.exe]",
+    "test_generate_safe_filename_removes_directory_components[/etc/shadow.jpg]",
+    "test_validate_email_accepts_valid_addresses[USER@EXAMPLE.COM]",
+    "test_validate_email_accepts_valid_addresses[a@b.co]",
+    "test_validate_email_accepts_valid_addresses[first.last@example.co.uk]",
+    "test_validate_email_accepts_valid_addresses[user+tag@example.com]",
+    "test_validate_email_accepts_valid_addresses[user@example.com]",
+    "test_validate_email_accepts_valid_addresses[user_name@example-domain.com]",
+    "test_validate_email_rejects_invalid_addresses[   ]",
+    "test_validate_email_rejects_invalid_addresses[12345]",
+    "test_validate_email_rejects_invalid_addresses[@example.com]",
+    "test_validate_email_rejects_invalid_addresses[None]",
+    "test_validate_email_rejects_invalid_addresses[]",
+    "test_validate_email_rejects_invalid_addresses[no-at-sign.com]",
+    "test_validate_email_rejects_invalid_addresses[plainstring]",
+    "test_validate_email_rejects_invalid_addresses[user @example.com]",
+    "test_validate_email_rejects_invalid_addresses[user@.com]",
+    "test_validate_email_rejects_invalid_addresses[user@@example.com]",
+    "test_validate_email_rejects_invalid_addresses[user@]",
+    "test_validate_email_rejects_invalid_addresses[user@exam ple.com]",
+    "test_validate_email_rejects_invalid_addresses[user@example.c]",
+    "test_validate_email_rejects_invalid_addresses[user@example.com.]",
+    "test_validate_email_rejects_invalid_addresses[user@example]",
+    "test_validate_experience_accepts_range_boundaries[0]",
+    "test_validate_experience_accepts_range_boundaries[1]",
+    "test_validate_experience_accepts_range_boundaries[25]",
+    "test_validate_experience_accepts_range_boundaries[49]",
+    "test_validate_experience_accepts_range_boundaries[50]",
+    "test_validate_experience_boundaries_match_specification",
+    "test_validate_experience_rejects_non_integer_values[3.5]",
+    "test_validate_experience_rejects_non_integer_values[3]",
+    "test_validate_experience_rejects_non_integer_values[False]",
+    "test_validate_experience_rejects_non_integer_values[None]",
+    "test_validate_experience_rejects_non_integer_values[True]",
+    "test_validate_experience_rejects_non_integer_values[years5]",
+    "test_validate_experience_rejects_out_of_range_values[-100]",
+    "test_validate_experience_rejects_out_of_range_values[-1]",
+    "test_validate_experience_rejects_out_of_range_values[1000]",
+    "test_validate_experience_rejects_out_of_range_values[51]",
+    "test_validate_experience_rejects_out_of_range_values[99999]",
+    "test_validate_image_extension_accepts_allowed_extensions[  spaced.png  ]",
+    "test_validate_image_extension_accepts_allowed_extensions[PHOTO.JPG]",
+    "test_validate_image_extension_accepts_allowed_extensions[a.b.png]",
+    "test_validate_image_extension_accepts_allowed_extensions[photo.jpeg]",
+    "test_validate_image_extension_accepts_allowed_extensions[photo.jpg]",
+    "test_validate_image_extension_accepts_allowed_extensions[photo.png]",
+    "test_validate_image_extension_accepts_allowed_extensions[photo.webp]",
+    "test_validate_image_extension_allowed_set",
+    "test_validate_image_extension_rejects_disallowed_extensions[   ]",
+    "test_validate_image_extension_rejects_disallowed_extensions[123]",
+    "test_validate_image_extension_rejects_disallowed_extensions[None]",
+    "test_validate_image_extension_rejects_disallowed_extensions[]",
+    "test_validate_image_extension_rejects_disallowed_extensions[archive.zip]",
+    "test_validate_image_extension_rejects_disallowed_extensions[doc.pdf]",
+    "test_validate_image_extension_rejects_disallowed_extensions[noextension]",
+    "test_validate_image_extension_rejects_disallowed_extensions[photo.jpg.exe]",
+    "test_validate_image_extension_rejects_disallowed_extensions[photo.svg]",
+    "test_validate_image_extension_rejects_disallowed_extensions[script.sh]",
+    "test_validate_image_extension_rejects_disallowed_extensions[virus.exe]"
+  ];
+
+  var API = [
+    "test_create_submission_generates_unique_filenames",
+    "test_create_submission_persists_record_into_database",
+    "test_create_submission_rejects_blank_name",
+    "test_create_submission_rejects_blank_role",
+    "test_create_submission_rejects_executable_file_extension",
+    "test_create_submission_rejects_invalid_email",
+    "test_create_submission_rejects_out_of_range_experience",
+    "test_create_submission_requires_avatar_file",
+    "test_create_submission_returns_201_and_persists_record",
+    "test_create_submission_saves_avatar_into_upload_dir",
+    "test_create_submission_treats_empty_string_as_missing_field",
+    "test_index_page_is_served",
+    "test_list_submissions_returns_empty_list_when_no_records",
+    "test_list_submissions_returns_records_ordered_by_newest_first",
+    "test_run_tests_does_not_pollute_production_storage",
+    "test_run_tests_executes_unit_suite",
+    "test_run_tests_rejects_nested_execution",
+    "test_run_tests_rejects_unknown_suite",
+    "test_run_tests_suite_mapping_is_complete",
+    "test_submit_then_list_returns_the_new_record",
+    "test_test_docs_page_is_served"
+  ];
+
+  var E2E = [
+    "test_copy_command_button_copies_to_clipboard[chromium]",
+    "test_home_page_renders_form_fields[chromium]",
+    "test_live_runner_executes_unit_suite_from_the_page[chromium]",
+    "test_live_runner_reports_failure_for_invalid_suite[chromium]",
+    "test_navigate_to_test_docs_page_shows_expected_title[chromium]",
+    "test_submit_form_inserts_new_card_into_list[chromium]",
+    "test_submit_form_shows_error_message_for_invalid_email[chromium]",
+    "test_test_docs_page_contains_three_test_layers[chromium]",
+    "test_test_docs_page_has_interactive_console[chromium]"
+  ];
+
+  /* ==========================================================
+     層級定義
+     ========================================================== */
+  var LAYERS = {
+    unit: {
+      tier: 'Unit', file: 'tests/test_unit.py', color: '#047857',
+      goal: '驗證 app/validators.py 的純函式業務規則。這個模組刻意不 import FastAPI，只用標準函式庫，因此可以乾淨地做單元測試。',
+      boundary: '驗證規則 → 預期輸出，<strong>不碰資料庫、不碰網路</strong>。Email 必須剛好一個 @、年資嚴格是 int（排除 bool）且介於 0–50、副檔名以最後一段比對白名單。',
+      isolation: '零依賴 —— 不需要 DB、不需要網路。沒有隔離策略可說，因為測試根本不會寫任何東西。',
+      cost: '數毫秒（67 個案例由 13 個測試函式參數化產生）',
+      examples: [
+        'test_validate_email_rejects_invalid_addresses[user@@example.com]',
+        'test_validate_image_extension_rejects_disallowed_extensions[photo.jpg.exe]',
+        'test_generate_safe_filename_removes_directory_components[../../etc/passwd.png]'
+      ],
+      cases: UNIT
+    },
+    api: {
+      tier: 'Web API', file: 'tests/test_api.py', color: '#2563EB',
+      goal: '驗證 HTTP 契約：request → 驗證 → 落地 → 寫入 → JSON 回應的整條路徑，以及 400 / 422 / 201 的語意區分。',
+      boundary: '走完整個 API 邊界，但<strong>不開真實網路埠</strong> —— 用 httpx TestClient 在同一個行程內完成。',
+      isolation: '<code>tmp_path</code> 沙盒資料庫與上傳目錄；每個案例都拿到 <code>tmp_path/data/resume.db</code> 與 <code>tmp_path/uploads</code>，正式資料完全不受影響。',
+      cost: '毫秒級（in-process，無網路往返）',
+      examples: [
+        'test_create_submission_returns_201_and_persists_record',
+        'test_run_tests_rejects_nested_execution',
+        'test_run_tests_does_not_pollute_production_storage'
+      ],
+      cases: API
+    },
+    e2e: {
+      tier: 'E2E', file: 'tests/test_e2e.py', color: '#7C3AED',
+      goal: '驗證瀏覽器完整使用者旅程：填表 → 上傳大頭照 → 送出 → 卡片列表即時更新，以及 /test-docs 頁面的互動測試控制台。',
+      boundary: '真實 Chromium 走完整條旅程，並驗證網頁上的測試執行器能正確回報成功與失敗。',
+      isolation: '<code>tmp_path_factory</code> + uvicorn 子行程，伺服器以 <code>RESUME_DB_PATH</code>／<code>RESUME_UPLOAD_DIR</code> 指向沙盒路徑，跑完自動關閉。',
+      cost: '秒級（瀏覽器啟動成本）',
+      examples: [
+        'test_submit_form_inserts_new_card_into_list[chromium]',
+        'test_live_runner_executes_unit_suite_from_the_page[chromium]',
+        'test_test_docs_page_contains_three_test_layers[chromium]'
+      ],
+      cases: E2E
+    }
+  };
+
+  /* ==========================================================
+     UI
+     ========================================================== */
+  var currentLayer = 'unit';
+  var bands = Array.prototype.slice.call(document.querySelectorAll('.pyr-band'));
+  var outTerm = document.getElementById('outTerm');
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function selectLayer(key) {
+    currentLayer = key;
+    var L = LAYERS[key];
+
+    bands.forEach(function (b) {
+      b.classList.toggle('dim', b.getAttribute('data-layer') !== key);
+    });
+
+    var tier = document.getElementById('dTier');
+    tier.textContent = L.tier;
+    tier.style.background = L.color;
+    document.getElementById('dFile').textContent = L.file;
+    document.getElementById('dGoal').innerHTML = L.goal;
+    document.getElementById('dBoundary').innerHTML = L.boundary;
+    document.getElementById('dIsolation').innerHTML = L.isolation;
+    document.getElementById('dCost').innerHTML = L.cost;
+    document.getElementById('dExamples').innerHTML =
+      L.examples.map(function (e) { return '<code>' + esc(e) + '</code>'; }).join('<br>');
+  }
+
+  bands.forEach(function (b) {
+    b.addEventListener('click', function () {
+      selectLayer(b.getAttribute('data-layer'));
+    });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        selectLayer(b.getAttribute('data-layer'));
+      }
+    });
+  });
+
+  /* 依案例名稱產生穩定的模擬耗時 */
+  function durationOf(name, layer) {
+    var h = 0;
+    for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 100000;
+    if (layer === 'unit') return 0.001 + (h % 9) / 1000;
+    if (layer === 'api') return 0.004 + (h % 34) / 1000;
+    return 0.62 + (h % 1900) / 1000;
+  }
+
+  function fmt(sec) {
+    return sec.toFixed(3) + 's';
+  }
+
+  var running = false;
+
+  function runSuite() {
+    if (running) return;
+    running = true;
+    var L = LAYERS[currentLayer];
+    var total = L.cases.length;
+    var lines = [];
+
+    lines.push('<span class="dim">$ python -m pytest ' + L.file + ' -v</span>');
+    lines.push('<span class="dim"># 沙盒：tmp_path 沙盒 SQLite（正式 data/resume.db 與 uploads/ 不受影響）</span>');
+    outTerm.innerHTML = lines.join('\n');
+
+    var i = 0;
+    var totalSec = 0;
+
+    var tick = function () {
+      if (i >= total) {
+        lines.push('');
+        lines.push('<span class="ok">========================= ' + total + ' passed in ' + totalSec.toFixed(2) + 's =========================</span>');
+        lines.push('<span class="dim"># 零正式資料庫污染 ✔</span>');
+        outTerm.innerHTML = lines.join('\n');
+        outTerm.scrollTop = outTerm.scrollHeight;
+        running = false;
+        return;
+      }
+      var name = L.cases[i];
+      var sec = durationOf(name, currentLayer);
+      totalSec += sec;
+      lines.push(
+        '<span class="dim">' + L.file + '::</span>' + esc(name) +
+        ' <span class="ok">PASSED</span>   <span class="dim">[' + String(i + 1).padStart(2) + '/' + total + ']</span>  ' +
+        '<span class="hl">' + fmt(sec) + '</span>'
+      );
+      outTerm.innerHTML = lines.join('\n');
+      outTerm.scrollTop = outTerm.scrollHeight;
+      i++;
+      setTimeout(tick, currentLayer === 'e2e' ? 90 : 16);
+    };
+    setTimeout(tick, 120);
+  }
+
+  document.getElementById('btnRun').addEventListener('click', runSuite);
+  document.getElementById('btnClear').addEventListener('click', function () {
+    outTerm.innerHTML = '選一層並按「▶ 模擬執行選定層級測試」開始。';
+  });
+
+  selectLayer('unit');
+})();
+</script>
+</body>
+</html>

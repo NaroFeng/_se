@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>互動演示 · SynapseBrain 記憶圖譜 | 現代軟體工程</title>
+<meta name="description" content="SynapseBrain 個人情境編譯器與本機記憶圖譜：記憶權重如何隨對話上升、隨時間衰減。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../showcase.css">
+<style>
+/* ---------- 本頁專用 ---------- */
+.syn-layout { display: grid; grid-template-columns: 1.35fr .65fr; gap: 20px; align-items: start; }
+.syn-layout > * { min-width: 0; }
+
+.syn-graph {
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+}
+.syn-svg { display: block; width: 100%; height: auto; background: var(--bg-elev); }
+.syn-edge { stroke: var(--border-2); stroke-width: 1.6; fill: none; transition: stroke .3s, stroke-width .3s; }
+.syn-edge.is-new { stroke: var(--accent); stroke-width: 3.4; }
+.syn-edge-label { font: 700 9px var(--mono); fill: var(--text-mute); }
+.syn-node circle { transition: r .45s cubic-bezier(.2,.7,.3,1), opacity .45s, fill .3s, stroke .3s; }
+.syn-node text { font: 700 12px var(--sans); fill: var(--text); pointer-events: none; }
+.syn-node .w { font: 600 9.5px var(--mono); fill: var(--text-mute); }
+.syn-node.asleep circle { stroke-dasharray: 4 3; }
+.syn-node.asleep .w { fill: var(--warn); }
+.syn-node.asleep .sleep-flag { font: 800 8.5px var(--sans); fill: var(--warn); }
+.syn-node.flash circle { fill: var(--accent-bd) !important; }
+.syn-cat { font: 700 9px var(--mono); fill: var(--text-mute); letter-spacing: .04em; }
+
+.syn-legend {
+  display: flex; flex-wrap: wrap; gap: 14px; padding: 12px 16px;
+  border-top: 1px solid var(--border); background: var(--bg-soft);
+  font-size: .82rem; color: var(--text-mute);
+}
+.syn-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.syn-legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+
+.syn-side { display: grid; gap: 18px; }
+.syn-block {
+  background: var(--bg-code); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+}
+.syn-block .code-head { background: #1E293B; border-bottom-color: #334155; color: #94A3B8; }
+.syn-block pre {
+  margin: 0; padding: 14px 16px; max-height: 260px; overflow: auto;
+  font-family: var(--mono); font-size: .78rem; line-height: 1.8; color: #CBD5E1;
+  white-space: pre-wrap; word-break: break-word;
+}
+.syn-block pre .k { color: #7DD3FC; }
+.syn-block pre .s { color: #A5B4FC; }
+.syn-block pre .n { color: #FCD34D; }
+.syn-block pre .c { color: #64748B; font-style: italic; }
+
+.syn-list { list-style: none; padding: 0; margin: 0; }
+.syn-list li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: .9rem;
+}
+.syn-list li:last-child { border-bottom: 0; }
+.syn-list .nm { font-weight: 700; color: var(--text); min-width: 92px; }
+.syn-list .ct { font-family: var(--mono); font-size: .74rem; color: var(--text-mute); min-width: 56px; }
+.syn-list .bar { flex: 1; height: 8px; border-radius: 999px; background: var(--bg-soft); overflow: hidden; }
+.syn-list .bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .45s; }
+.syn-list .wv { font-family: var(--mono); font-size: .78rem; color: var(--text-mid); min-width: 34px; text-align: right; }
+.syn-list li.asleep .bar i { background: var(--warn); }
+.syn-list li.asleep .nm { color: var(--warn); }
+.syn-list li.frozen .bar i { background: var(--v3); }
+
+@media (max-width: 980px) { .syn-layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ============================ NAV ============================ -->
+<header class="nav demo-nav">
+  <div class="nav-inner">
+    <a class="back-link" href="../index.html">← 返回期末總覽</a>
+    <span class="demo-title">SynapseBrain 記憶圖譜<small>HW3 · 個人情境編譯器與本機記憶圖譜</small></span>
+    <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW03-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </div>
+</header>
+
+<!-- ============================ HERO ============================ -->
+<section class="demo-hero">
+  <div class="shell">
+    <span class="section-tag">INTERACTIVE DEMO · HW3</span>
+    <h1>記憶不是塞給模型，而是編譯給模型</h1>
+    <p class="lead">
+      下方是一個可操作的記憶圖譜。節點的<strong>大小與透明度對應記憶權重</strong>：
+      對話提到它就加權，時間推進就衰減 —— 這正是 SynapseBrain 讓「聊天即學習」變得可控的機制。
+    </p>
+
+    <div class="why-how">
+      <div class="callout pain">
+        <div class="co-label">為什麼做這個？（痛點）</div>
+        <div class="co-body">
+          每個 LLM 都是失憶的。你想讓 Claude／Gemini 知道「我正在做什麼、擅長什麼、哪些限制不能犯」，
+          卻不想每次都手貼一大段系統提示；而聊天紀錄只會線性膨脹，<strong>重點反而被雜訊淹沒</strong>。
+        </div>
+      </div>
+      <div class="callout solution">
+        <div class="co-label">怎麼解決？（核心機制）</div>
+        <div class="co-body">
+          把記憶拆成帶權重的<strong>節點</strong>與有語意的<strong>邊</strong>，存在本機 SQLite。
+          只把權重最高的前 N 個<strong>編譯</strong>成系統提示；再從 AI 回覆裡的
+          <code>brain-update</code> 區塊<strong>回寫</strong>權重。
+          <strong>每次事件才衰減一次</strong>，最近沒提到的自然淡出，但人格與硬性規則永不褪色。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BODY ============================ -->
+<section class="demo-body">
+  <div class="shell">
+
+    <div class="demo-toolbar">
+      <button class="btn primary" type="button" id="btnChat">＋ 模擬對話觸發 brain-update</button>
+      <button class="btn ghost" type="button" id="btnDecay">⏩ 推進時間（事件驅動衰減）</button>
+      <button class="btn ghost" type="button" id="btnReset">↺ 重置圖譜</button>
+      <span class="spacer"></span>
+      <span class="demo-note" style="margin:0" id="turnCounter">第 0 次事件</span>
+    </div>
+
+    <div class="syn-layout">
+
+      <!-- ============ 知識圖譜 ============ -->
+      <div class="syn-graph">
+        <svg class="syn-svg" id="svg" viewBox="0 0 700 500" role="img" aria-label="SynapseBrain 記憶知識圖譜"></svg>
+        <div class="syn-legend">
+          <span><i style="background:#2563EB"></i> topic（會衰減）</span>
+          <span><i style="background:#047857"></i> skill（會衰減）</span>
+          <span><i style="background:#7C3AED"></i> persona（永不衰減）</span>
+          <span><i style="background:#B45309"></i> rule（永不衰減）</span>
+          <span>節點愈大、愈不透明 = 權重愈高</span>
+        </div>
+      </div>
+
+      <!-- ============ 側邊面板 ============ -->
+      <div class="syn-side">
+
+        <div class="syn-block">
+          <div class="code-head">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span>回寫紀錄 · brain-update 區塊</span>
+          </div>
+          <pre id="outUpdate">尚未觸發任何對話。\n按「＋ 模擬對話觸發 brain-update」開始。</pre>
+        </div>
+
+        <div class="syn-block">
+          <div class="code-head">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span>編譯輸出 · /api/compile-prompt</span>
+          </div>
+          <pre id="outPrompt"></pre>
+        </div>
+
+        <div class="panel">
+          <h3 style="font-size:.95rem">記憶權重</h3>
+          <ul class="syn-list" id="nodeList"></ul>
+          <p class="demo-note" style="margin-top:12px">
+            衰減規則對齊原始碼：<code>DECAYABLE_CATEGORIES = ("topic", "skill")</code>、
+            <code>DECAY_FACTOR = 0.98</code>、<code>DECAY_FLOOR = 0.1</code>；
+            <code>persona</code> 與 <code>rule</code> <strong>永不衰減</strong>。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:22px">
+      <h3>🧠 三段閉環</h3>
+      <div class="kv" style="margin-top:14px">
+        <div class="kv-row"><div class="kv-k">① 圖譜</div><div class="kv-v">把「我在學 Docker」「我偏好 Python」「這是公司的硬性規則」拆成帶權重的節點與有語意的邊，存在本機 SQLite。</div></div>
+        <div class="kv-row"><div class="kv-k">② 編譯</div><div class="kv-v">依權重排序後取前 N 名，組出「記憶節點清單 → 已知關聯 → 約束條款 → Ingestion Protocol」四段式提示詞。</div></div>
+        <div class="kv-row"><div class="kv-k">③ 回寫</div><div class="kv-v">AI 回覆末尾的 <code>brain-update</code> fenced block 被解析回圖譜 —— 跟 AI 聊天本身，就是大腦生長的方式。</div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>現代軟體工程 · 期末成果展示 · HW3 互動演示</p>
+    <p><a href="../index.html">← 返回期末總覽</a> ｜ <a href="https://github.com/NaroFeng/_se/tree/main/HW03-" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==========================================================
+     圖譜初始資料（取自 synapse-brain/database.py 的 DEMO_NODES / DEMO_EDGES）
+     ========================================================== */
+  var INITIAL_NODES = [
+    { id: 'ai-assistant', label: 'AI 助手',    category: 'persona', weight: 3.0, x: 130, y: 62,
+      summary: '本地 AI 助手人設：親切、簡潔，一律用繁體中文回答。' },
+    { id: 'zh-reply',     label: '繁中回覆',   category: 'rule',    weight: 2.4, x: 130, y: 192,
+      summary: '規則：回答一律使用繁體中文（台灣用語）。' },
+    { id: 'llm-apps',     label: 'LLM 應用',   category: 'topic',   weight: 2.2, x: 355, y: 112,
+      summary: '聊天機器人、摘要、萃取等大型語言模型應用。' },
+    { id: 'python',       label: 'Python',     category: 'skill',   weight: 2.5, x: 355, y: 268,
+      summary: '核心語言：腳本、API 與資料處理。' },
+    { id: 'fastapi',      label: 'FastAPI',    category: 'skill',   weight: 2.0, x: 355, y: 412,
+      summary: '非同步 Python Web 框架，本專案後端用它。' },
+    { id: 'docker',       label: 'Docker',     category: 'skill',   weight: 1.8, x: 120, y: 352,
+      summary: '容器化部署，把服務包成映像檔到處跑。' },
+    { id: 'ollama',       label: 'Ollama',     category: 'skill',   weight: 1.6, x: 585, y: 72,
+      summary: '本機 LLM 執行環境，提供 API 給 App 呼叫。' },
+    { id: 'system-design',label: '系統設計',   category: 'topic',   weight: 1.5, x: 585, y: 372,
+      summary: 'API、快取、佇列與擴展性取捨。' }
+  ];
+
+  var INITIAL_EDGES = [
+    { source: 'ai-assistant',  target: 'llm-apps',      relation: 'part_of' },
+    { source: 'zh-reply',      target: 'ai-assistant',  relation: 'relates_to' },
+    { source: 'llm-apps',      target: 'python',        relation: 'depends_on' },
+    { source: 'fastapi',       target: 'python',        relation: 'depends_on' },
+    { source: 'docker',        target: 'fastapi',       relation: 'relates_to' },
+    { source: 'ollama',        target: 'llm-apps',      relation: 'relates_to' },
+    { source: 'system-design', target: 'fastapi',       relation: 'relates_to' }
+  ];
+
+  /* 衰減常數（對齊 database.py） */
+  var DECAYABLE = ['topic', 'skill'];
+  var DECAY_FACTOR = 0.98;
+  var DECAY_FLOOR = 0.1;
+  var WEIGHT_MIN = 0.1;
+  var WEIGHT_MAX = 10;
+  var SLEEP_THRESHOLD = 0.3;      /* 低於此權重視為休眠 */
+  var DISPLAY_MIN = 0.1;
+  var DISPLAY_MAX = 3.0;
+
+  var CATEGORY_COLOR = {
+    topic:   '#2563EB',
+    skill:   '#047857',
+    persona: '#7C3AED',
+    rule:    '#B45309'
+  };
+
+  /* ==========================================================
+     模擬的對話事件腳本
+     ========================================================== */
+  var TURNS = [
+    { boost: ['python'], newNodes: [], newEdges: [],
+      note: '使用者：「幫我寫一支 Python 資料轉換腳本。」' },
+    { boost: ['fastapi'], newNodes: [], newEdges: [],
+      note: '使用者：「順便把這支腳本包成 FastAPI API。」' },
+    { boost: ['docker'], newNodes: [], newEdges: [],
+      note: '使用者：「部署時請包成 Docker 映像。」' },
+    { boost: ['llm-apps', 'ollama'], newNodes: [], newEdges: [],
+      note: '使用者：「想在 App 裡接本機 Ollama 做摘要。」' },
+    { boost: [], newNodes: [{ id: 'redis', label: 'Redis', category: 'skill', weight: 1.0,
+        summary: '記憶體快取，用來快取編譯後的提示詞。' }], newEdges: [{ source: 'redis', target: 'fastapi', relation: 'relates_to' }],
+      note: '使用者：「提示詞編譯很慢，先快取起來。」' },
+    { boost: ['system-design'], newNodes: [], newEdges: [],
+      note: '使用者：「幫我評估一下快取與佇列的取捨。」' },
+    { boost: [], newNodes: [{ id: 'pytest', label: 'pytest', category: 'skill', weight: 1.0,
+        summary: 'Python 測試框架，本專案用 tmp_path 沙盒隔離。' }], newEdges: [{ source: 'pytest', target: 'fastapi', relation: 'relates_to' }],
+      note: '使用者：「這個 API 請補上測試。」' }
+  ];
+
+  /* ==========================================================
+     狀態
+     ========================================================== */
+  var nodes = [];
+  var edges = [];
+  var turnIndex = 0;
+  var eventCount = 0;
+  var lastUpdate = '';
+  var newEdgeKeys = {};
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function reset() {
+    nodes = clone(INITIAL_NODES);
+    edges = clone(INITIAL_EDGES);
+    turnIndex = 0;
+    eventCount = 0;
+    lastUpdate = '';
+    newEdgeKeys = {};
+    document.getElementById('turnCounter').textContent = '第 0 次事件';
+    document.getElementById('outUpdate').textContent =
+      '尚未觸發任何對話。\n按「＋ 模擬對話觸發 brain-update」開始。';
+    render();
+  }
+
+  function clampWeight(w) {
+    return Math.min(WEIGHT_MAX, Math.max(WEIGHT_MIN, w));
+  }
+
+  function nodeById(id) {
+    for (var i = 0; i < nodes.length; i++) if (nodes[i].id === id) return nodes[i];
+    return null;
+  }
+
+  /** 事件驅動衰減：只有 topic / skill 會被扣，且一次事件只衰減一次 */
+  function decayOthers(excludeIds) {
+    nodes.forEach(function (n) {
+      if (DECAYABLE.indexOf(n.category) === -1) return;
+      if (excludeIds.indexOf(n.id) !== -1) return;
+      n.weight = Math.max(DECAY_FLOOR, Math.round(n.weight * DECAY_FACTOR * 1000) / 1000);
+    });
+  }
+
+  /** 為新節點找一個離既有節點最遠的空位，避免疊在一起 */
+  function findFreeSpot() {
+    var best = { x: 350, y: 250 };
+    var bestD = -1;
+    for (var x = 100; x <= 600; x += 25) {
+      for (var y = 70; y <= 420; y += 25) {
+        var minD = Infinity;
+        for (var i = 0; i < nodes.length; i++) {
+          var dx = nodes[i].x - x, dy = nodes[i].y - y;
+          var d = Math.sqrt(dx * dx + dy * dy);
+          if (d < minD) minD = d;
+        }
+        if (minD > bestD) { bestD = minD; best = { x: x, y: y }; }
+      }
+    }
+    return best;
+  }
+
+  function applyBrainUpdate(update) {
+    var touched = [];
+
+    (update.boost_nodes || []).forEach(function (id) {
+      var n = nodeById(id);
+      if (!n) return;
+      n.weight = clampWeight(n.weight + 0.5);
+      touched.push(id);
+    });
+
+    (update.new_nodes || []).forEach(function (raw) {
+      if (!raw || !raw.id) return;
+      var exist = nodeById(raw.id);
+      if (exist) {
+        exist.weight = clampWeight(exist.weight + (raw.weight || 0));
+        exist.summary = raw.summary || exist.summary;
+      } else {
+        var spot = findFreeSpot();
+        nodes.push({
+          id: raw.id,
+          label: raw.label || raw.id,
+          category: raw.category || 'topic',
+          weight: clampWeight(raw.weight || 1.0),
+          summary: raw.summary || '',
+          x: spot.x,
+          y: spot.y
+        });
+      }
+      touched.push(raw.id);
+    });
+
+    (update.new_edges || []).forEach(function (e) {
+      if (!e || !e.source || !e.target) return;
+      var key = e.source + '->' + e.target;
+      var exist = null;
+      for (var i = 0; i < edges.length; i++) {
+        if (edges[i].source === e.source && edges[i].target === e.target) exist = edges[i];
+      }
+      if (!exist) {
+        edges.push({ source: e.source, target: e.target, relation: e.relation || 'relates_to' });
+      }
+      newEdgeKeys[key] = true;
+      touched.push(e.source);
+      touched.push(e.target);
+    });
+
+    /* 一次事件只衰減一次 */
+    decayOthers(touched);
+    return touched;
+  }
+
+  /* ==========================================================
+     繪圖
+     ========================================================== */
+  var svg = document.getElementById('svg');
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function el(name, attrs) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) if (attrs.hasOwnProperty(k)) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  function norm(weight) {
+    var t = (weight - DISPLAY_MIN) / (DISPLAY_MAX - DISPLAY_MIN);
+    return Math.max(0, Math.min(1, t));
+  }
+
+  function render() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    var defs = el('defs', {});
+    var marker = el('marker', {
+      id: 'arrow', viewBox: '0 0 10 10', refX: '10', refY: '5',
+      markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse'
+    });
+    marker.appendChild(el('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: 'var(--border-2)' }));
+    defs.appendChild(marker);
+    var markerNew = el('marker', {
+      id: 'arrowNew', viewBox: '0 0 10 10', refX: '10', refY: '5',
+      markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse'
+    });
+    markerNew.appendChild(el('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: 'var(--accent)' }));
+    defs.appendChild(markerNew);
+    svg.appendChild(defs);
+
+    /* 邊 */
+    edges.forEach(function (e) {
+      var s = nodeById(e.source);
+      var t = nodeById(e.target);
+      if (!s || !t) return;
+      var key = e.source + '->' + e.target;
+      var isNew = !!newEdgeKeys[key];
+      var dx = t.x - s.x, dy = t.y - s.y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ux = dx / len, uy = dy / len;
+      var rs = 14 + 28 * norm(s.weight);
+      var rt = 14 + 28 * norm(t.weight);
+      var x1 = s.x + ux * (rs + 3), y1 = s.y + uy * (rs + 3);
+      var x2 = t.x - ux * (rt + 8), y2 = t.y - uy * (rt + 8);
+      var path = el('path', {
+        d: 'M ' + x1 + ' ' + y1 + ' L ' + x2 + ' ' + y2,
+        class: 'syn-edge' + (isNew ? ' is-new' : ''),
+        'marker-end': isNew ? 'url(#arrowNew)' : 'url(#arrow)'
+      });
+      svg.appendChild(path);
+      var lx = (x1 + x2) / 2, ly = (y1 + y2) / 2 - 5;
+      var label = el('text', { x: lx, y: ly, class: 'syn-edge-label', 'text-anchor': 'middle' });
+      label.textContent = e.relation;
+      svg.appendChild(label);
+    });
+
+    /* 節點 */
+    nodes.forEach(function (n) {
+      var t = norm(n.weight);
+      var r = 14 + 28 * t;
+      var op = 0.25 + 0.75 * t;
+      var asleep = n.weight < SLEEP_THRESHOLD;
+      var g = el('g', { class: 'syn-node' + (asleep ? ' asleep' : '') });
+      g.appendChild(el('circle', {
+        cx: n.x, cy: n.y, r: r,
+        fill: CATEGORY_COLOR[n.category] || '#2563EB',
+        'fill-opacity': op.toFixed(2),
+        stroke: asleep ? 'var(--warn)' : CATEGORY_COLOR[n.category] || '#2563EB',
+        'stroke-width': asleep ? 2 : 1.5
+      }));
+      var tx = el('text', { x: n.x, y: n.y - r - 7, 'text-anchor': 'middle' });
+      tx.textContent = n.label;
+      g.appendChild(tx);
+      var wt = el('text', { x: n.x, y: n.y + r + 14, 'text-anchor': 'middle', class: 'w' });
+      wt.textContent = 'w=' + n.weight.toFixed(2);
+      g.appendChild(wt);
+      var ct = el('text', { x: n.x, y: n.y + r + 26, 'text-anchor': 'middle', class: 'syn-cat' });
+      ct.textContent = n.category;
+      g.appendChild(ct);
+      if (asleep) {
+        var sf = el('text', { x: n.x, y: n.y + r + 38, 'text-anchor': 'middle', class: 'sleep-flag' });
+        sf.textContent = '休眠';
+        g.appendChild(sf);
+      }
+      svg.appendChild(g);
+    });
+  }
+
+  /* ==========================================================
+     側邊面板
+     ========================================================== */
+  function highlightJson(text) {
+    return text
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"([^"]+)":/g, '<span class="k">"$1"</span>:')
+      .replace(/: "([^"]*)"/g, ': <span class="s">"$1"</span>')
+      .replace(/: (\d+(\.\d+)?)/g, ': <span class="n">$1</span>')
+      .replace(/"(new_nodes|boost_nodes|new_edges)"/g, '<span class="k">"$1"</span>');
+  }
+
+  function renderUpdateBlock(update, note) {
+    var payload = JSON.stringify(update, null, 2);
+    var text =
+      '> ' + note + '\n' +
+      '```brain-update\n' + payload + '\n```';
+    document.getElementById('outUpdate').innerHTML =
+      highlightJson(text).replace(/\n/g, '<br>');
+  }
+
+  function renderPrompt() {
+    var limit = 4;
+    var sorted = nodes.slice().sort(function (a, b) { return b.weight - a.weight; });
+    var picked = sorted.slice(0, limit);
+    var pickedIds = picked.map(function (n) { return n.id; });
+
+    var lines = [];
+    lines.push('# SynapseBrain — Compiled Context Prompt');
+    lines.push('## Active Memory Nodes (sorted by weight)');
+    picked.forEach(function (n) {
+      lines.push('- [' + n.weight.toFixed(2) + '] ' + n.label + ' — ' + (n.summary || ''));
+    });
+    lines.push('## Known Relations');
+    var relCount = 0;
+    edges.forEach(function (e) {
+      if (pickedIds.indexOf(e.source) === -1 || pickedIds.indexOf(e.target) === -1) return;
+      lines.push('- ' + nodeById(e.source).label + ' —' + e.relation + '→ ' + nodeById(e.target).label);
+      relCount++;
+    });
+    if (!relCount) lines.push('（無）');
+    lines.push('## Constraint Instructions');
+    nodes.forEach(function (n) {
+      if (n.category === 'rule') lines.push('- ' + n.summary);
+    });
+    lines.push('## Ingestion Protocol (IMPORTANT)');
+    lines.push('在回覆最後附上一段 ```brain-update fenced block，');
+    lines.push('內含 new_nodes / boost_nodes / new_edges。');
+
+    document.getElementById('outPrompt').innerHTML =
+      highlightJson(lines.join('\n')).replace(/\n/g, '<br>');
+  }
+
+  function renderList() {
+    var ul = document.getElementById('nodeList');
+    ul.innerHTML = '';
+    nodes.slice().sort(function (a, b) { return b.weight - a.weight; }).forEach(function (n) {
+      var li = document.createElement('li');
+      var frozen = DECAYABLE.indexOf(n.category) === -1;
+      if (n.weight < SLEEP_THRESHOLD) li.className = 'asleep';
+      else if (frozen) li.className = 'frozen';
+
+      var nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = n.label;
+
+      var ct = document.createElement('span');
+      ct.className = 'ct';
+      ct.textContent = n.category;
+
+      var bar = document.createElement('span');
+      bar.className = 'bar';
+      var fill = document.createElement('i');
+      fill.style.width = (norm(n.weight) * 100).toFixed(1) + '%';
+      bar.appendChild(fill);
+
+      var wv = document.createElement('span');
+      wv.className = 'wv';
+      wv.textContent = n.weight.toFixed(2);
+
+      li.appendChild(nm);
+      li.appendChild(ct);
+      li.appendChild(bar);
+      li.appendChild(wv);
+      ul.appendChild(li);
+    });
+  }
+
+  function renderAll() {
+    render();
+    renderList();
+    renderPrompt();
+  }
+
+  /* ==========================================================
+     互動
+     ========================================================== */
+  document.getElementById('btnChat').addEventListener('click', function () {
+    var turn = TURNS[turnIndex % TURNS.length];
+    turnIndex++;
+
+    var update = {
+      new_nodes: turn.newNodes.map(function (n) {
+        return { id: n.id, label: n.label, category: n.category, weight: n.weight, summary: n.summary };
+      }),
+      boost_nodes: turn.boost.slice(),
+      new_edges: turn.newEdges.map(function (e) {
+        return { source: e.source, target: e.target, relation: e.relation };
+      })
+    };
+
+    applyBrainUpdate(update);
+    eventCount++;
+    lastUpdate = turn.note;
+    renderUpdateBlock(update, turn.note);
+    document.getElementById('turnCounter').textContent = '第 ' + eventCount + ' 次事件';
+    renderAll();
+  });
+
+  document.getElementById('btnDecay').addEventListener('click', function () {
+    /* 純粹的「時間推進」事件：所有可衰減節點各衰減一次 */
+    decayOthers([]);
+    eventCount++;
+    document.getElementById('turnCounter').textContent = '第 ' + eventCount + ' 次事件';
+    renderAll();
+  });
+
+  document.getElementById('btnReset').addEventListener('click', reset);
+
+  reset();
+})();
+</script>
+</body>
+</html>

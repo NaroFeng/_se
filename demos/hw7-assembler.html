@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>互動演示 · html-block-assembler | 現代軟體工程</title>
+<meta name="description" content="html-block-assembler 建置期 HTML 區塊組裝 CLI 的即時組裝沙盒：改左側區塊，右側立刻看到編譯結果。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../showcase.css">
+<style>
+/* ---------- 本頁專用 ---------- */
+.asm-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.asm-layout > * { min-width: 0; }
+.asm-col { display: grid; gap: 18px; }
+.asm-editor-label {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: .8rem; color: var(--text-mute);
+  padding: 9px 14px; background: var(--bg-soft); border: 1px solid var(--border);
+  border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0;
+}
+.asm-editor-label b { color: var(--text); font-weight: 700; }
+.asm-editor-label .badge {
+  margin-left: auto; padding: 1px 8px; border-radius: 5px;
+  background: var(--accent-sf); border: 1px solid var(--accent-bd);
+  color: var(--accent-hv); font-size: .72rem; font-weight: 700;
+}
+.asm-editor { border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; }
+.asm-editor textarea { min-height: 200px; }
+.asm-editor.asm-tall textarea { min-height: 260px; }
+
+.asm-out { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.asm-preview {
+  width: 100%; height: 460px; border: 0; display: block; background: #fff;
+}
+.asm-preview-wrap { padding: 0; }
+
+/* 程式碼高亮配色 */
+.code-body.is-dark .t { color: #7DD3FC; }
+.code-body.is-dark .a { color: #93C5FD; }
+.code-body.is-dark .v { color: #A5B4FC; }
+.code-body.is-dark .p { color: #FCD34D; }
+.code-body.is-dark .c { color: #64748B; font-style: italic; }
+
+.asm-steps { margin-top: 22px; }
+.asm-step {
+  display: grid; grid-template-columns: 30px 1fr; gap: 14px;
+  padding: 14px 0; border-bottom: 1px dashed var(--border);
+}
+.asm-step:last-child { border-bottom: 0; }
+.asm-num {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent-sf); border: 1px solid var(--accent-bd);
+  color: var(--accent-hv); font-weight: 800; font-size: .84rem;
+}
+.asm-step h4 { font-size: 1rem; margin-bottom: 4px; }
+.asm-step p { color: var(--text-mid); font-size: .93rem; line-height: 1.75; }
+.asm-step code { background: var(--bg-soft); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; color: var(--accent-hv); font-size: .88em; }
+
+.install-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  background: var(--bg-code); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px;
+}
+.install-box code { color: #93C5FD; font-size: .92rem; background: none; border: 0; padding: 0; }
+.install-box .btn.ghost { background: #1E293B; color: #E2E8F0; border-color: #334155; }
+.install-box .btn.ghost:hover { background: #2563EB; color: #fff; border-color: #2563EB; }
+
+@media (max-width: 980px) { .asm-layout { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .asm-preview { height: 380px; } }
+</style>
+</head>
+<body>
+
+<!-- ============================ NAV ============================ -->
+<header class="nav demo-nav">
+  <div class="nav-inner">
+    <a class="back-link" href="../index.html">← 返回期末總覽</a>
+    <span class="demo-title">html-block-assembler<small>HW7 · 建置期 HTML 區塊組裝 CLI</small></span>
+    <a class="nav-cta" href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npm ↗</a>
+    <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </div>
+</header>
+
+<!-- ============================ HERO ============================ -->
+<section class="demo-hero">
+  <div class="shell">
+    <span class="section-tag">INTERACTIVE DEMO · HW7</span>
+    <h1>改左邊，右邊立刻長出來</h1>
+    <p class="lead">
+      這是一個 <strong>建置期</strong> 的 HTML 區塊組裝沙盒。下方左側的兩個原始碼區塊可以直接編輯，
+      右側會即時重新編譯並渲染 —— 完全等同於真的跑一次 <code>html-block build</code>。
+    </p>
+
+    <div class="why-how">
+      <div class="callout pain">
+        <div class="co-label">為什麼做這個？（痛點）</div>
+        <div class="co-body">
+          靜態網站想共用 Navbar／Footer／卡片，卻得為此導入 React + Vite —— 一個只有三頁的研討會網站，
+          為了一個共用的導覽列多背一整套工具鏈。<strong>不導入的話，就變成「改一處要手動改 20 頁」</strong>：
+          改個電話號碼要開 20 個檔案，漏一個就是線上資訊不一致。
+        </div>
+      </div>
+      <div class="callout solution">
+        <div class="co-label">怎麼解決？（核心機制）</div>
+        <div class="co-body">
+          把重複片段拆成獨立的<strong>區塊檔</strong>，頁面只用一行
+          <code>&lt;block src="nav.html"&gt;&lt;/block&gt;</code> 引用；建置時把區塊展開、屬性插值、slot 插槽填入，
+          輸出直接落在專案根目錄。<strong>零框架門檻、資源路徑完全不用改</strong>。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BODY ============================ -->
+<section class="demo-body">
+  <div class="shell">
+
+    <div class="demo-toolbar">
+      <button class="btn warn" type="button" id="btnCycle">⚡ 模擬循環引用錯誤（A → B → A）</button>
+      <button class="btn ghost" type="button" id="btnReset">↺ 還原原始範例</button>
+      <span class="spacer"></span>
+      <span class="demo-note" style="margin:0">組裝結果即時更新 · 零外部依賴 · 純前端模擬</span>
+    </div>
+
+    <div class="asm-layout">
+
+      <!-- ============ 左側：可編輯原始碼 ============ -->
+      <div class="asm-col">
+        <div>
+          <div class="asm-editor-label"><b>src/blocks/nav.html</b><span class="badge">可編輯 · 共用區塊</span></div>
+          <div class="asm-editor">
+            <textarea class="editor" id="edNav" spellcheck="false" aria-label="src/blocks/nav.html"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <div class="asm-editor-label"><b>src/pages/index.html</b><span class="badge">可編輯 · 頁面</span></div>
+          <div class="asm-editor asm-tall">
+            <textarea class="editor" id="edPage" spellcheck="false" aria-label="src/pages/index.html"></textarea>
+          </div>
+        </div>
+
+        <div class="callout accent">
+          <div class="co-label">試試看</div>
+          <div class="co-body" style="font-size:.93rem">
+            ① 在 <code>src/pages/index.html</code> 把 <code>&lt;block src="nav.html" brand="MySite" title="首頁"&gt;</code>
+            的 <code>title="首頁"</code> 改成 <code>title="作品集"</code> —— 右邊的編譯輸出與渲染預覽會立刻跟著變。
+            ② 在 <code>src/blocks/nav.html</code> 把 <code>{{title | 首頁}}</code> 改掉，同時把頁面上傳入的
+            <code>title</code> 屬性刪掉，就會看到<strong>預設值</strong>生效。
+            ③ 把 <code>&lt;block src="nav.html"&gt;</code> 寫成 <code>&lt;block src="nav.html" /&gt;</code>，
+            就會看到「嚴格語法規範」如何擋下這個危險寫法。
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 右側：編譯結果 ============ -->
+      <div class="asm-col">
+        <div>
+          <div class="tabs" role="tablist" aria-label="編譯結果檢視">
+            <button type="button" role="tab" id="tabCode" aria-selected="true" aria-controls="paneCode">編譯後輸出 HTML</button>
+            <button type="button" role="tab" id="tabPreview" aria-selected="false" aria-controls="panePreview">即時渲染預覽</button>
+          </div>
+        </div>
+
+        <div class="asm-out" id="paneCode">
+          <div class="code-head">
+            <span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+            <span>index.html（組裝輸出）</span>
+          </div>
+          <div class="code-body is-dark"><pre id="outCode"></pre></div>
+        </div>
+
+        <div class="asm-out" id="panePreview" hidden>
+          <div class="code-head">
+            <span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+            <span>瀏覽器渲染結果（沙箱 iframe）</span>
+          </div>
+          <div class="asm-preview-wrap">
+            <iframe class="asm-preview" id="outPreview" title="組裝結果預覽" sandbox="allow-same-origin"></iframe>
+          </div>
+        </div>
+
+        <div class="term">
+          <div class="term-head">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span>編譯器輸出（node ./bin/cli.js build）</span>
+          </div>
+          <pre class="term-body" id="outLog"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 機制說明 ============ -->
+    <div class="panel asm-steps">
+      <h3>🧩 三個關鍵機制</h3>
+      <div class="asm-step">
+        <div class="asm-num">1</div>
+        <div>
+          <h4>屬性插值與預設值</h4>
+          <p><code>{{title}}</code> 取自 <code>&lt;block&gt;</code> 上的同名屬性；<code>{{title | 首頁}}</code> 在沒傳屬性時使用預設值；兩者都沒有就清成空字串，絕不殘留 <code>{{...}}</code>。</p>
+        </div>
+      </div>
+      <div class="asm-step">
+        <div class="asm-num">2</div>
+        <div>
+          <h4>&lt;slot&gt; 內容插槽</h4>
+          <p>區塊檔裡放一個 <code>&lt;slot&gt;</code> 就能接收外部傳入的內容；沒傳入時保留區塊裡的預設內容。你可以在左側把 <code>card.html</code> 的插槽預設文字改掉看看差異。</p>
+        </div>
+      </div>
+      <div class="asm-step">
+        <div class="asm-num">3</div>
+        <div>
+          <h4>循環引用防護</h4>
+          <p>展開時沿著呼叫鏈追蹤，一旦發現重複就印出鏈路並中止該區塊的展開，<strong>不會卡死也不會無限遴圈</strong>。按上方的「模擬循環引用錯誤」按鈕親眼看看。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 安裝 ============ -->
+    <div class="panel" style="margin-top:22px">
+      <h3>📦 安裝與使用</h3>
+      <div class="install-box" style="margin-top:16px">
+        <code id="installCmd">npm install -D html-block-assembler</code>
+        <button class="btn ghost sm" type="button" id="btnCopy">複製指令</button>
+        <span class="demo-note" style="margin:0;color:#94A3B8">
+          之後 <code>npx html-block init</code> → <code>npx html-block build</code> → <code>npx html-block watch</code>
+        </span>
+      </div>
+      <p class="demo-note">
+        套件已正式發佈至 npm：<a href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npmjs.com/package/html-block-assembler ↗</a>
+        ｜原始碼：<a href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">github.com/NaroFeng/_se/tree/main/HW07- ↗</a>
+        ｜本沙盒為純前端模擬，實作語意對齊原始碼 <code>lib/compiler.js</code>（DOM 展開、字元掃描語法檢查、呼叫鏈循環防護）。
+      </p>
+    </div>
+
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>現代軟體工程 · 期末成果展示 · HW7 互動演示</p>
+    <p><a href="../index.html">← 返回期末總覽</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==========================================================
+     沙盒資料（區塊檔內容取自 hw7-assembler 的 init.js 範例）
+     ========================================================== */
+  var DEFAULT_NAV = [
+    '<nav class="navbar">',
+    '  <a class="navbar-brand" href="index.html">{{brand | MySite}}</a>',
+    '  <ul class="navbar-links">',
+    '    <li><a href="index.html">首頁</a></li>',
+    '    <li><a href="about.html">關於我們</a></li>',
+    '    <li><a href="contact.html">聯絡我們</a></li>',
+    '  </ul>',
+    '  <p class="navbar-hint">目前頁面：{{title | 首頁}}</p>',
+    '</nav>'
+  ].join('\n');
+
+  var DEFAULT_PAGE = [
+    '<!DOCTYPE html>',
+    '<html lang="zh-Hant">',
+    '<head>',
+    '  <meta charset="UTF-8">',
+    '  <title>{{title | 我的第一個網站}}</title>',
+    '  <link rel="stylesheet" href="css/style.css">',
+    '</head>',
+    '<body>',
+    '  <!-- ① 引用區塊：src 直接寫檔名，工具會到 src/blocks/ 底下找 -->',
+    '  <block src="nav.html" brand="MySite" title="首頁"></block>',
+    '',
+    '  <main class="container">',
+    '    <h1>{{title | 歡迎來到我的網站}}</h1>',
+    '    <p class="lead">這個頁面是由 <code>src/pages/index.html</code> 組裝出來的。</p>',
+    '',
+    '    <div class="cards">',
+    '      <!-- ② 傳入屬性（title / desc）+ 插槽內容 -->',
+    '      <block src="card.html" title="免費模板" desc="開箱即用的 HTML 版面">',
+    '        <p class="card-custom">👋 這段文字是透過 &lt;slot&gt; 插槽傳入的，會取代 card.html 裡的預設內容。</p>',
+    '      </block>',
+    '',
+    '      <!-- ③ src 可以省略 .html 副檔名 -->',
+    '      <block src="card" title="單層平鋪" desc="src 寫 card 一樣找得到 card.html"></block>',
+    '',
+    '      <!-- ④ 沒傳 desc 會用預設值；沒傳插槽內容則保留預設內容 -->',
+    '      <block src="card.html" title="預設值示範"></block>',
+    '    </div>',
+    '  </main>',
+    '',
+    '  <!-- ⑤ 區塊也可以互相巢狀引用 -->',
+    '  <block src="footer.html" year="2026" brand="MySite"></block>',
+    '</body>',
+    '</html>'
+  ].join('\n');
+
+  /* 唯讀區塊（取自 init.js 的範例內容） */
+  var FIXED_BLOCKS = {
+    'card.html': [
+      '<article class="card">',
+      '  <h2 class="card-title">{{title | 未命名區塊}}</h2>',
+      '  <p class="card-desc">{{desc | 這張卡片還沒有描述。}}</p>',
+      '  <div class="card-body">',
+      '    <slot>這是預設內容。只要在 &lt;block&gt; 標籤內放入子元素，就會取代這段文字。</slot>',
+      '  </div>',
+      '  <a class="card-link" href="#">了解更多 →</a>',
+      '</article>'
+    ].join('\n'),
+    'footer.html': [
+      '<footer class="footer">',
+      '  <p class="footer-copy">© {{year | 2026}} {{brand | MySite}} ・ 本頁由 html-block 自動組裝</p>',
+      '</footer>'
+    ].join('\n')
+  };
+
+  /* 預覽用的 CSS（取自 init.js 的 css/style.css 範例） */
+  var PREVIEW_CSS = [
+    ':root{--brand:#2563eb;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb}',
+    '*{box-sizing:border-box}',
+    'body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:var(--text);line-height:1.7}',
+    '.navbar{display:flex;align-items:center;gap:24px;padding:16px 24px;border-bottom:1px solid var(--border)}',
+    '.navbar-brand{font-weight:700;font-size:20px;color:var(--brand);text-decoration:none}',
+    '.navbar-links{display:flex;gap:16px;list-style:none;margin:0;padding:0}',
+    '.navbar-links a{color:var(--text);text-decoration:none}.navbar-links a:hover{color:var(--brand)}',
+    '.navbar-hint{margin-left:auto;margin-bottom:0;color:var(--muted);font-size:14px}',
+    '.container{max-width:960px;margin:0 auto;padding:40px 24px}.lead{color:var(--muted)}',
+    '.cards{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}',
+    '.card{border:1px solid var(--border);border-radius:12px;padding:20px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
+    '.card-title{margin:0 0 8px;font-size:18px}.card-desc{margin:0 0 12px;color:var(--muted);font-size:15px}',
+    '.card-body{font-size:15px}.card-custom{margin:0;padding:10px;background:#eff6ff;border-radius:8px}',
+    '.card-link{color:var(--brand);font-size:14px;text-decoration:none}',
+    '.footer{border-top:1px solid var(--border);padding:20px 24px;text-align:center;color:var(--muted);font-size:14px}',
+    '.footer-copy{margin:0}'
+  ].join('\n');
+
+  /* 循環引用示範：nav.html → blocks/index.html → nav.html，形成真正的 A → B → A */
+  var CYCLE_NAV = [
+    '<nav class="navbar">',
+    '  <a class="navbar-brand" href="index.html">{{brand | MySite}}</a>',
+    '  <ul class="navbar-links">',
+    '    <li><a href="index.html">首頁</a></li>',
+    '  </ul>',
+    '  <p class="navbar-hint">目前頁面：{{title | 首頁}}</p>',
+    '</nav>',
+    '',
+    '<!-- ⚠ 錯誤示範：nav.html 反過來引用 src/blocks/index.html，',
+    '     而 src/blocks/index.html 又引用 nav.html → 形成 A → B → A 循環 -->',
+    '<block src="index.html"></block>'
+  ].join('\n');
+
+  var CYCLE_EXTRA_BLOCK = '<block src="nav.html"></block>';
+
+  /* ==========================================================
+     迷你編譯引擎（語意對齊 lib/compiler.js）
+     ========================================================== */
+  var BLOCKS = {};
+
+  function resetBlocks() {
+    BLOCKS['nav.html'] = DEFAULT_NAV;
+    Object.keys(FIXED_BLOCKS).forEach(function (k) { BLOCKS[k] = FIXED_BLOCKS[k]; });
+  }
+
+  /** <block src="a.html"> → a.html（取 basename、補副檔名） */
+  function toBlockFileName(rawSrc) {
+    var name = String(rawSrc == null ? '' : rawSrc).trim().replace(/\\/g, '/');
+    name = name.split('/').filter(Boolean).pop() || '';
+    if (!name) return '';
+    if (!/\.html$/i.test(name)) name += '.html';
+    return name;
+  }
+
+  /** {{key}} / {{key | 預設}} 插值 */
+  var PLACEHOLDER_RE = /\{\{([^{}]*)\}\}/g;
+  function interpolate(text, attributes) {
+    if (typeof text !== 'string' || text.indexOf('{{') === -1) return text;
+    return text.replace(PLACEHOLDER_RE, function (_m, body) {
+      var raw = String(body);
+      var pipe = raw.indexOf('|');
+      var key = (pipe === -1 ? raw : raw.slice(0, pipe)).trim();
+      var fallback = pipe === -1 ? undefined : raw.slice(pipe + 1).trim();
+      if (key && Object.prototype.hasOwnProperty.call(attributes, key)) {
+        var v = attributes[key];
+        return (v === undefined || v === null) ? '' : String(v);
+      }
+      return fallback === undefined ? '' : fallback;
+    });
+  }
+
+  function parseAttributes(raw) {
+    var attrs = {};
+    var re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
+    var m;
+    while ((m = re.exec(raw)) !== null) {
+      var val = m[3] !== undefined ? m[3] : (m[4] !== undefined ? m[4] : (m[5] !== undefined ? m[5] : ''));
+      attrs[m[1].toLowerCase()] = val;
+    }
+    return attrs;
+  }
+
+  /** 掃描 <block> 標籤，回傳最外層區塊與語法問題 */
+  function parseBlocks(src) {
+    var tokens = [];
+    var re = /<block\b([^>]*)>|<\/block\s*>/gi;
+    var m;
+    while ((m = re.exec(src)) !== null) {
+      if (m[0].charAt(1) === '/') {
+        tokens.push({ type: 'end', start: m.index, end: m.index + m[0].length });
+      } else {
+        var raw = m[1] || '';
+        tokens.push({
+          type: 'start', start: m.index, end: m.index + m[0].length,
+          attrsRaw: raw, selfClosing: /\/\s*$/.test(raw)
+        });
+      }
+    }
+
+    var stack = [], roots = [], issues = [];
+    tokens.forEach(function (tok) {
+      if (tok.type === 'start') {
+        if (tok.selfClosing) {
+          issues.push({ kind: 'self-closing', start: tok.start, end: tok.end });
+          return;
+        }
+        var node = {
+          start: tok.start, end: 0, innerStart: tok.end, innerEnd: 0,
+          attrs: parseAttributes(tok.attrsRaw)
+        };
+        if (stack.length) stack[stack.length - 1].children.push(node);
+        else roots.push(node);
+        stack.push(node);
+      } else {
+        if (!stack.length) {
+          issues.push({ kind: 'stray-end', start: tok.start, end: tok.end });
+          return;
+        }
+        var open = stack.pop();
+        open.innerEnd = tok.start;
+        open.end = tok.end;
+      }
+    });
+    stack.forEach(function (node) {
+      issues.push({ kind: 'unclosed', start: node.start, end: node.start });
+    });
+    return { roots: roots, issues: issues };
+  }
+
+  function errorBoxHtml(comment, headline, detail) {
+    return [
+      '<!-- ' + comment + ' -->',
+      '<div style="border:2px solid #dc2626;background:#fef2f2;color:#b91c1c;padding:12px 16px;',
+      'border-radius:8px;font-family:system-ui,-apple-system,sans-serif;margin:8px 0;">',
+      '<strong>⚠️ ' + headline + '</strong><br>',
+      detail,
+      '</div>'
+    ].join('');
+  }
+
+  function syntaxMessage(issue) {
+    if (issue.kind === 'self-closing') {
+      return '✖ <block> 不支援自閉合 /> 寫法，請使用完整的 <block src="..."></block>。';
+    }
+    if (issue.kind === 'unclosed') {
+      return '✖ <block> 缺少結束標籤 </block>，請使用完整的 <block src="..."></block>。';
+    }
+    return '✖ 有多餘的 </block> 結束標籤，沒有可以配對的 <block> 起始標籤。';
+  }
+
+  function applySlots(html, slotContent, hasSlotContent) {
+    var withBody = html.replace(/<slot\b[^>]*>([\s\S]*?)<\/slot\s*>/gi, function (_m, def) {
+      return hasSlotContent ? slotContent : def;
+    });
+    return withBody.replace(/<slot\b[^>]*\/>/gi, function () {
+      return hasSlotContent ? slotContent : '';
+    });
+  }
+
+  function buildBlock(node, source, chain, errors) {
+    var attrs = node.attrs;
+    var rawSrc = String(attrs.src == null ? '' : attrs.src).trim();
+    var inner = source.slice(node.innerStart, node.innerEnd);
+    var hasSlotContent = inner.trim().length > 0;
+
+    if (!rawSrc) {
+      var m1 = '✖ <block> 標籤缺少 src 屬性，無法找到對應的區塊檔案。';
+      errors.push(m1);
+      return errorBoxHtml('[ERROR: block 缺少 src 屬性]', '區塊缺少 src 屬性', m1);
+    }
+
+    var fileName = toBlockFileName(rawSrc);
+    if (!fileName || !Object.prototype.hasOwnProperty.call(BLOCKS, fileName)) {
+      var m2 = '✖ 找不到區塊 ' + (fileName || rawSrc) + '（預期路徑：src/blocks/' + (fileName || rawSrc) + '）。';
+      errors.push(m2);
+      return errorBoxHtml(
+        '[ERROR: 找不到區塊 ' + (fileName || rawSrc) + ']',
+        '找不到區塊 ' + (fileName || rawSrc),
+        '請確認 <code>src/blocks/' + (fileName || rawSrc) + '</code> 是否存在，或檢查 <code>src</code> 屬性是否寫對。'
+      );
+    }
+
+    /* 循環引用防護：沿著呼叫鏈追蹤 */
+    var loopIndex = chain.indexOf(fileName);
+    if (loopIndex !== -1) {
+      var loopPath = chain.slice(loopIndex).concat([fileName]).join(' → ');
+      var m3 = '✖ 偵測到循環引用：' + loopPath + '。已中止這個區塊的展開，避免無限迴圈。';
+      errors.push(m3);
+      return errorBoxHtml(
+        '[ERROR: 循環引用 ' + loopPath + ']',
+        '偵測到循環引用',
+        '呼叫鏈：<code>' + loopPath + '</code>。請移除其中一個重複的區塊引用。'
+      );
+    }
+
+    var expanded = expand(BLOCKS[fileName], chain.concat([fileName]), errors);
+    var slotContent = hasSlotContent ? expand(inner, chain, errors) : '';
+    var content = applySlots(expanded, slotContent, hasSlotContent);
+    content = interpolate(content, attrs);
+
+    var label = 'src/blocks/' + fileName;
+    return '<!-- [BLOCK START: ' + label + '] -->\n' + content + '\n<!-- [BLOCK END: ' + label + '] -->';
+  }
+
+  function expand(source, chain, errors) {
+    var parsed = parseBlocks(source);
+    var regions = [];
+    parsed.issues.forEach(function (issue) {
+      regions.push({ start: issue.start, end: issue.end, issue: issue, priority: 0 });
+    });
+    parsed.roots.forEach(function (node) {
+      regions.push({ start: node.start, end: node.end, node: node, priority: 1 });
+    });
+    regions.sort(function (a, b) { return a.start - b.start || a.priority - b.priority; });
+
+    var pieces = [];
+    var cursor = 0;
+    regions.forEach(function (region) {
+      if (region.start < cursor) return;
+      var replacement;
+      if (region.issue) {
+        var msg = syntaxMessage(region.issue);
+        errors.push(msg);
+        var label, headline;
+        if (region.issue.kind === 'self-closing') {
+          label = '[ERROR: block 不支援自閉合]';
+          headline = '<block> 不支援自閉合 /> 寫法';
+        } else if (region.issue.kind === 'unclosed') {
+          label = '[ERROR: block 缺少結束標籤]';
+          headline = '<block> 缺少結束標籤 </block>';
+        } else {
+          label = '[ERROR: 多餘的 </block> 結束標籤]';
+          headline = '多餘的 </block> 結束標籤';
+        }
+        replacement = errorBoxHtml(label, headline, '請使用完整的 &lt;block src="..."&gt;&lt;/block&gt;。');
+      } else {
+        replacement = buildBlock(region.node, source, chain, errors);
+      }
+      pieces.push(source.slice(cursor, region.start), replacement);
+      cursor = region.end;
+    });
+    pieces.push(source.slice(cursor));
+    return pieces.join('');
+  }
+
+  /* ==========================================================
+     UI
+     ========================================================== */
+  var edNav = document.getElementById('edNav');
+  var edPage = document.getElementById('edPage');
+  var outCode = document.getElementById('outCode');
+  var outLog = document.getElementById('outLog');
+  var outPreview = document.getElementById('outPreview');
+  var paneCode = document.getElementById('paneCode');
+  var panePreview = document.getElementById('panePreview');
+  var tabCode = document.getElementById('tabCode');
+  var tabPreview = document.getElementById('tabPreview');
+  var btnCycle = document.getElementById('btnCycle');
+  var btnReset = document.getElementById('btnReset');
+  var cycleOn = false;
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /** 簡易高對比程式碼高亮（先切 token 再逐段 escape，避免二次處理破壞標記） */
+  function highlightAttrs(attrs) {
+    return escapeHtml(attrs).replace(
+      /([a-zA-Z-]+)=(&quot;[^&]*?&quot;)/g,
+      '<span class="a">$1</span>=<span class="v">$2</span>'
+    );
+  }
+
+  function highlight(src) {
+    var out = '';
+    var re = /(<!--[\s\S]*?-->)|(<\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)(\/?>)|(\{\{[^}]*\}\})/g;
+    var last = 0;
+    var m;
+    while ((m = re.exec(src)) !== null) {
+      out += escapeHtml(src.slice(last, m.index));
+      if (m[1]) {
+        out += '<span class="c">' + escapeHtml(m[1]) + '</span>';
+      } else if (m[2]) {
+        out += escapeHtml(m[2]) + '<span class="t">' + escapeHtml(m[3]) + '</span>' +
+               highlightAttrs(m[4]) + escapeHtml(m[5]);
+      } else if (m[6]) {
+        out += '<span class="p">' + escapeHtml(m[6]) + '</span>';
+      }
+      last = re.lastIndex;
+    }
+    out += escapeHtml(src.slice(last));
+    return out;
+  }
+
+  function compile() {
+    BLOCKS['nav.html'] = edNav.value;
+    var errors = [];
+    var out = expand(edPage.value, ['index.html'], errors);
+    out = interpolate(out, {});
+
+    outCode.innerHTML = highlight(out);
+
+    var lines = [];
+    lines.push('<span class="dim">$ node ./bin/cli.js build</span>');
+    if (errors.length) {
+      errors.forEach(function (e) { lines.push('<span class="err">' + escapeHtml(e) + '</span>'); });
+    } else {
+      lines.push('<span class="ok">✔ 已展開區塊 src/blocks/nav.html</span>');
+      lines.push('<span class="ok">✔ 已展開區塊 src/blocks/card.html</span>');
+      lines.push('<span class="ok">✔ 已展開區塊 src/blocks/footer.html</span>');
+    }
+    var bytes = new Blob([out]).size;
+    lines.push('<span class="hl">→ 已輸出 index.html（' + (bytes / 1024).toFixed(1) + ' KB）</span>');
+    outLog.innerHTML = lines.join('\n');
+
+    var previewDoc = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><style>' +
+      PREVIEW_CSS + '</style></head><body>' + out + '</body></html>';
+    outPreview.srcdoc = previewDoc;
+  }
+
+  function setTab(which) {
+    var isCode = which === 'code';
+    paneCode.hidden = !isCode;
+    panePreview.hidden = isCode;
+    tabCode.setAttribute('aria-selected', isCode ? 'true' : 'false');
+    tabPreview.setAttribute('aria-selected', isCode ? 'false' : 'true');
+  }
+
+  tabCode.addEventListener('click', function () { setTab('code'); });
+  tabPreview.addEventListener('click', function () { setTab('preview'); });
+
+  edNav.addEventListener('input', compile);
+  edPage.addEventListener('input', compile);
+
+  btnCycle.addEventListener('click', function () {
+    cycleOn = !cycleOn;
+    if (cycleOn) {
+      edNav.value = CYCLE_NAV;
+      /* 補上 src/blocks/index.html，讓 nav.html → index.html → nav.html 構成真正的循環 */
+      BLOCKS['index.html'] = CYCLE_EXTRA_BLOCK;
+      btnCycle.textContent = '↩ 關閉循環引用示範';
+      btnCycle.className = 'btn ghost';
+    } else {
+      edNav.value = DEFAULT_NAV;
+      delete BLOCKS['index.html'];
+      btnCycle.textContent = '⚡ 模擬循環引用錯誤（A → B → A）';
+      btnCycle.className = 'btn warn';
+    }
+    compile();
+  });
+
+  btnReset.addEventListener('click', function () {
+    cycleOn = false;
+    btnCycle.textContent = '⚡ 模擬循環引用錯誤（A → B → A）';
+    btnCycle.className = 'btn warn';
+    delete BLOCKS['index.html'];
+    resetBlocks();
+    edNav.value = DEFAULT_NAV;
+    edPage.value = DEFAULT_PAGE;
+    compile();
+  });
+
+  /* 複製 npm install 指令 */
+  document.getElementById('btnCopy').addEventListener('click', function () {
+    var btn = this;
+    var text = document.getElementById('installCmd').textContent.trim();
+    var done = function () {
+      var old = btn.textContent;
+      btn.textContent = '✓ 已複製！';
+      setTimeout(function () { btn.textContent = old; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  });
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+
+  /* 初始化 */
+  resetBlocks();
+  edNav.value = DEFAULT_NAV;
+  edPage.value = DEFAULT_PAGE;
+  compile();
+})();
+</script>
+</body>
+</html>
