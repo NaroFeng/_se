@@ -57,6 +57,13 @@
   display: none !important;
 }
 
+/* 抽屜防禦：即使快取中的舊版 DOM 把 hidden 屬性漏掉，也不得顯示。 */
+.drawer[hidden],
+.drawer-backdrop[hidden],
+.scrim[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
@@ -275,6 +282,39 @@ button {
   margin-top: 2px;
 }
 
+/* 中文 #標籤膠囊 */
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.tag-pill {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 1px solid rgba(37, 99, 235, 0.24);
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+
+.inline-tag {
+  font-size: 0.94em;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  border-radius: 5px;
+  padding: 0.02em 0.32em;
+  white-space: nowrap;
+}
+
 /* 本章大綱 */
 
 .outline-box {
@@ -341,6 +381,12 @@ button {
   padding: 0.06em 0.34em;
   color: var(--accent-deep);
   white-space: nowrap;
+}
+
+/* 過長的行內程式碼（片段、JSON 範例）允許換行，避免撐破窄螢幕 */
+.inline-code--wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .sec-p strong,
@@ -1355,7 +1401,7 @@ button {
 
 /* ---------------- 抽屜 ---------------- */
 
-.scrim {
+.drawer-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(28, 30, 33, 0.34);

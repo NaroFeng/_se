@@ -1,13 +1,15 @@
 /* Service Worker — 純靜態離線快取
  *
- * v3：新增「terms 專有名詞地圖」區塊與章節切換捲動修正後的檔案清單。
+ * v4：Network-First 策略（修正 F5 刷新時舊版 CSS/JS 混用造成的抽屜異常）
+ *      並新增 ch3.js / ch4.js 進預快取清單。
+ *
  * 檔案異動時，務必同步更新 PRECACHE_ASSETS 並提升 CACHE_NAME 版本號，
- * activate 階段會清除所有舊版本快取（含 v1 / v2）。
+ * activate 階段會清除所有舊版本快取（含 v1 / v2 / v3）。
  *
  * 所有路徑皆使用 ./ 相對路徑，確保 GitHub Pages 子路徑部署可用。
  */
 
-const CACHE_NAME = "llm-agent-book-v3";
+const CACHE_NAME = "llm-agent-book-v4";
 
 const PRECACHE_ASSETS = [
   "./",
@@ -22,6 +24,8 @@ const PRECACHE_ASSETS = [
   "./data/files.js",
   "./data/chapters/ch1.js",
   "./data/chapters/ch2.js",
+  "./data/chapters/ch3.js",
+  "./data/chapters/ch4.js",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
 ];
@@ -48,6 +52,13 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/**
+ * Network-First：優先走網路，失敗（離線）時才回退到快取。
+ *
+ * 為什麼不是 Cache-First：Cache-First 會讓 F5 拿到「舊版 index.html + 舊版 CSS/JS」
+ * 的混合組合（例如新 DOM 對到舊樣式），造成抽屜等元件狀態異常。
+ * Network-First 保證線上一次就拿到一致的版本；離線時仍有快取可用。
+ */
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -56,24 +67,23 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-
-      return fetch(request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => {
+    fetch(request, { cache: "no-cache" })
+      .then((response) => {
+        if (response && response.status === 200 && response.type === "basic") {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() =>
+        caches.match(request, { ignoreSearch: true }).then((cached) => {
+          if (cached) return cached;
           // 離線且未命中快取：導覽請求一律回退到應用程式外殼
           if (request.mode === "navigate") {
             return caches.match("./index.html");
           }
           return new Response("", { status: 504, statusText: "Offline" });
-        });
-    })
+        })
+      )
   );
 });

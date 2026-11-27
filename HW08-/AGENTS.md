@@ -4,12 +4,16 @@
 - Use ONLY Vanilla HTML5, CSS3 (CSS custom properties), and native ES Modules (`<script type="module">`).
 - DO NOT introduce bundlers (Vite, Webpack), frameworks (React, Vue), or external CDN dependencies. Everything must run 100% offline.
 - **GitHub Pages Subpath Safety**: NEVER use root-relative paths starting with `/`. ALWAYS use `./` relative paths across HTML, JS `fetch()`, `manifest.json`, and `sw.js`.
-- **PWA Cache Hygiene**: Whenever files are added, renamed, or removed, update `sw.js` precache list AND bump `CACHE_NAME` (e.g., `llm-agent-book-v2`) with cleanup of old caches on `activate`.
+- **PWA Cache Hygiene**: Whenever files are added, renamed, or removed, update `sw.js` precache list AND bump `CACHE_NAME` (e.g., `llm-agent-book-v4`) with cleanup of old caches on `activate`.
+- **Service Worker Strategy: Network-First with Cache Fallback**: same-origin `GET` requests MUST try `fetch(req, { cache: "no-cache" })` first, update the cache on HTTP 200, and fall back to `caches.match(req)` only when the network fails. Cache-First is forbidden — it can serve a stale `index.html` together with stale CSS/JS and produce mixed-version UI state. `install` MUST call `self.skipWaiting()` and `activate` MUST call `self.clients.claim()` (plus delete every cache whose name !== `CACHE_NAME`).
+- **Drawer Defensive Guards**: a cached or partially rendered DOM must never leave a drawer visible. Keep `.drawer[hidden], .drawer-backdrop[hidden] { display: none !important; }` in `css/style.css`, and always call `closeDrawers()` during `js/book.js` initialization.
 
 ## 2. Book-First Philosophy & Strict Separation
 - **Reading Comes First (75% Prose / 25% Inline Debugger)**: This is a serious, well-structured technical book, NOT a flashy animation landing page. Optimize typography for comfortable long-form reading on mobile (375px–430px) and desktop (optimal measure ~68ch inside a clean centered layout).
 - **No Dumbed-Down Dialogue**: Write in clear, rigorous, plain Traditional Chinese (zh-TW). Explain *why* a design exists, *how* the I/O works, and *where* it breaks in production.
 - **Bilingual First-Use Terminology**: Core engineering concepts MUST be annotated with a precise Chinese–English pairing at their first occurrence in each chapter (e.g. 無狀態協定（Stateless Protocol）、受限解碼（Constrained Decoding）、結束原因（Finish Reason）), and key concepts should be emphasized with `**bold**` for scanability.
+- **Progressive Terminology Rule (Ch 3 onward)**: from Ch 3 and Ch 4 onward, introduce the standard industry English term alongside the Chinese explanation (Function Calling、Tool Schema、ReAct、Agent Loop…) and carry the Chinese `#標籤` pills for quick scanning; do NOT re-introduce every term bilingually in every chapter.
+- **Inline Identifier Discipline**: protocol/code identifiers (`messages`, `tool_calls`, `finish_reason`, `response_format`, `tool_call_id`) always stay in monospace `` `code` ``; plain-English search keywords live only in the chapter-end `terms` cards so the narrative prose stays readable.
 - **Data vs. Engine Separation**:
   - `js/book.js`, `js/debugger.js`, and `js/json_view.js` must contain ZERO hardcoded chapter prose or trace payloads.
   - Each chapter lives in its own ES module under `data/chapters/ch*.js` and registers metadata in `data/book_index.js`.
@@ -27,6 +31,7 @@ Chapter files export an ordered `blocks` array. Supported semantic block types:
 - `callout`: Highlighted box with `variant` (`"concept"` | `"pitfall"` | `"rule"`), `title`, and body text.
 - `debugger`: Embeds an interactive Step Debugger instance by `debuggerId` right inside the reading flow.
 - `terms`: **本章專有名詞與延伸搜尋地圖** — see §2.2.
+- `tags`: a row of Chinese `#標籤` pills (`{ type: "tags", items: ["#無狀態協定", …] }`) — see §2.3.
 
 ### 2.2 Terms Map Block (`type: "terms"`)
 
@@ -58,11 +63,25 @@ Rendering requirements:
 - **No outbound links**: never render `<a href="http…">` inside a terms block.
 - Placement: before the chapter's closing summary section (e.g. Ch 1 before `1.5`, Ch 2 before `2.5`); it is not numbered and does not enter the in-chapter outline.
 
+### 2.3 Chinese `#標籤` Convention
+
+Chinese hashtag pills are the book's primary scan-level vocabulary marker. Two supported placements:
+
+1. **Chapter-level (recommended)**: `meta.tags = ["#工具呼叫", "#控制反轉", "#參數契約", "#因果鏈配對"]` in `data/chapters/chN.js`. The renderer draws them as pills directly under the chapter title (`meta.tags` OR `chapter.tags` may supply them).
+2. **Inline**: a `#中文標籤` token inside any paragraph is rendered as an inline pill (`.inline-tag`).
+
+Rules:
+
+- 3–4 focused tags per chapter; they must complement, not duplicate, the `terms` cards.
+- The tag text is Chinese-first and short (2–6 characters) — the English counterpart belongs in the `terms` card (`term_en`), not in the pill.
+- The inline parser only treats `#` + a CJK character as a tag, so ordinary text such as `#1` or markdown headings are never swallowed.
+- Long inline code spans (> 32 chars) MUST be allowed to wrap (`inline-code--wrap`), otherwise they break the 375px layout.
+
 ## 3. Unified Inline Step Debugger (`js/debugger.js`)
 - DO NOT use `<canvas>` or floating-dot node-graph animations.
 - Every inline debugger renders a vertical, mobile-friendly 3-part stack:
   1. **Scenario Tabs** (if the debugger has 2+ scenarios, e.g., Free Text vs. JSON Schema) + Step Controls (`上一步` / `下一步` / `重設` + `Step X / N`).
-  2. **Python Host Code Pane**: Compact 10–18 line Python code with line numbers; currently executing line(s) are highlighted cleanly.
+  2. **Python Host Code Pane**: Compact Python code (10–18 lines for a single call; up to ~21 lines when an agent loop needs its `TOOL_MAP` / `MAX_STEPS` scaffolding) with line numbers; currently executing line(s) are highlighted cleanly.
   3. **Live State & I/O Pane**:
      - Cumulative `messages[]` stack (older turns stay visible and dimmed with `[重傳]` tag; newly added items highlight with `[新增]`), OR live Python console output (`stdout` / `Traceback`) when relevant.
      - Live token/status strip (`本次 Prompt` / `本次 Output` / `累積計費 Tokens` / `finish_reason`).

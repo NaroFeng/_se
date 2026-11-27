@@ -4,6 +4,106 @@
 
 ---
 
+## v4：SW Network-First 修正、中文 `#標籤` 體驗、Ch 3 與 Ch 4（已完成 ✅）
+
+**完成日期**：2026-11-27
+**範圍對照**：PLAN_v4.md §1～§5
+
+### 1. F5 刷新導致抽屜彈出收不回去 — 已根治
+
+| 層面 | 修正 |
+|---|---|
+| **Service Worker** | `CACHE_NAME` 升為 `llm-agent-book-v4`；`install` 加 `self.skipWaiting()`；`activate` 加 `self.clients.claim()`（並清除所有非 v4 快取） |
+| **抓取策略** | 由 Cache-First 改為 **Network-First + Cache Fallback**：`fetch(req, { cache: "no-cache" })` 優先，成功即更新快取；網路失敗才 `caches.match(req)`。避免「新 DOM + 舊 CSS/JS」混用造成抽屜狀態異常 |
+| **CSS 防禦** | 新增 `.drawer[hidden], .drawer-backdrop[hidden], .scrim[hidden] { display: none !important; }`；抽屜遮罩 class 由 `scrim` 更名為 `drawer-backdrop` |
+| **初始化** | `js/book.js` 的 `boot()` 開頭一律先呼叫 `closeDrawers()`，確保快取中的殘留 DOM 狀態不會讓抽屜留在畫面上 |
+
+### 2. 中文 `#標籤` 與漸進術語體驗
+
+- **新增 `meta.tags`**：章節標題下方渲染中文 `#標籤` 膠囊（`.chapter-head .tag-pill`）。
+- **新增行內 `#中文標籤`**：段落中的 `#標籤` 會就地渲染成 `.inline-tag` 膠囊；
+  解析器只把「`#` + 中文」視為標籤，因此 `#1` 與 Markdown 標題不會被誤判。
+- **新增 `tags` 區塊類型**：`{ type: "tags", items: [...] }` 可在正文任何位置插入標籤列。
+- **Ch 1／Ch 2 正文精簡**：移除過密的行內英文括號，保留最核心的中英對照
+  （Ch 1：無狀態協定（Stateless Protocol）、上下文視窗（Context Window）、
+  詞元化（Tokenization）、檢索增強生成（Retrieval-Augmented Generation, RAG）；
+  Ch 2：結束原因（Finish Reason）、受限解碼（Constrained Decoding）、
+  結構化輸出（Structured Outputs）），其餘改以中文 + `#標籤` 呈現；
+  完整英文檢索詞保留在章末 terms 卡片。
+- **漸進術語規則（Ch 3 起）**：Ch 3／Ch 4 直接沿用業界通用英文（Function Calling、
+  Tool Schema、ReAct、Agent Loop），同時提供中文 `#標籤` 供快速掃讀。
+
+### 3. Ch 3 / Ch 4 製作
+
+**Ch 3 — Function Calling：決策權與執行權分離**
+- 敘事正文 **1,651** 中文字（規格 1,600–2,000 ✅）
+- 6 節：3.1 打破最大誤解／3.2 兩段式協定（工具註冊）／3.3 拆解關鍵 I/O
+  （`tool_calls`、`content: null`、`arguments` 字串化、`tool_call_id` 因果配對）／
+  3.4 步進除錯（除錯器 `ch3_tool_call`）／3.5 工程視角：控制反轉（含對照表與
+  路徑穿越 pitfall）／3.6 小結與銜接
+- 除錯器 `ch3_tool_call`：單情境「單輪 Tool Calling 往返」、**8 步**、20 行 Python，
+  逐步呈現 `tools` 註冊 → 第一次 POST → `finish_reason: "tool_calls"` →
+  原樣 append assistant → `json.loads` + 本機 `read_file` → 帶同一 ID 的 tool 訊息 →
+  第二次 POST（四則訊息）→ 最終答案（`finish_reason: "stop"`）
+- terms 4 項：Function Calling / Tool Use、JSON Schema Tool Definition、
+  tool_call_id 因果綁定、Parallel Tool Calling
+
+**Ch 4 — Agent 誕生：20 行程式碼的 while 迴圈**
+- 敘事正文 **1,839** 中文字（規格 1,700–2,100 ✅）
+- 5 節：4.1 戳破神秘感（Agent = for 迴圈）／4.2 ReAct 與 API 封包一對一對應（對照表）／
+  4.3 步進除錯（除錯器 `ch4_agent_loop`）／4.4 迴圈代價與煞車機制
+  （`MAX_STEPS`、token 預算、Workflow vs. Agent）／4.5 小結與銜接
+- 除錯器 `ch4_agent_loop`：單情境「4 輪自主除錯迴圈」、**10 步**、21 行 Python，
+  含 `TOOL_MAP` 工具分派表與 `MAX_STEPS = 6`；
+  走完「跑測試 → 讀檔 → 改檔 → 再驗證 → 收尾」五輪，
+  Token 曲線 262 → 602 → 1,040 → 1,525 → 2,110
+- terms 4 項：Agent Loop、ReAct Framework、Stop Condition & max_steps、Execution Trajectory
+
+**四章敘事字數現況**
+
+| 章節 | 字數 | 規格 | 狀態 |
+|---|---|---|---|
+| Ch 1 | 1,798 | 1,400–1,800 | ✅ |
+| Ch 2 | 1,856 | 1,500–1,900 | ✅ |
+| Ch 3 | 1,651 | 1,600–2,000 | ✅ |
+| Ch 4 | 1,839 | 1,700–2,100 | ✅ |
+
+### 4. 已測項目（自動化驗證，93/93 通過，0 console error）
+
+> 安全守則：本輪驗證**只啟動與關閉本次自建的專屬 `--user-data-dir` Headless Chrome**，
+> 結束時以命令列比對該唯一目錄路徑來終止行程，**完全沒有執行任何全域殺掉 Chrome 的指令**。
+
+- [x] `sw.js` 為 v4、含 `skipWaiting` / `clients.claim`、fetch 順序為 Network-First
+      （`fetch` 出現在 `caches.match` 之前）、預快取含 ch3.js 與 ch4.js
+- [x] v4 快取建立、v3 快取清除、快取項目 ≥ 16
+- [x] **F5 一般刷新後抽屜保持隱藏**（`hidden` 屬性為 true、`display: none`、
+      遮罩亦隱藏、`body` 無 `is-locked`），且刷新後開關仍可正常切換
+- [x] **離線模擬**：切到 offline 後重新載入，章節與除錯器仍可正常渲染（Network-First → 快取回退）
+- [x] Ch 1–Ch 4 皆正確載入（標題正確、4 個 `#標籤` 膠囊、1 個 terms 區塊 + 4 張卡片）
+- [x] Ch 1–Ch 4 切換章節後 `window.scrollY === 0`
+- [x] **Ch 1（7 步）／Ch 2（5 步）／Ch 3（8 步）／Ch 4（10 步）每一步的 wire payload
+      逐行組回後皆可被 `JSON.parse` 成功解析**
+- [x] 四章的**每一步**都有可展開的欄位註解，且每一步都有高亮的執行行
+- [x] 點擊註解可就地展開說明框
+- [x] 四章的 terms 複製按鈕皆可複製到剪貼簿（`readText()` 回讀相符）、顯示「已複製」並於 1.6 秒後還原
+- [x] **Ch 4 跨迭代的行號高亮**：第 1 步高亮 for 迴圈標頭（第 12 行），
+      第 4 步（第二輪 API 呼叫）執行位置跳回第 12 行 + 第 13 行
+- [x] 目錄 8 筆（4 ready + 4 planned）、planned 不可點擊、
+      上一章卡片由 Ch 4 正確導回 Ch 3 且回到頂端
+- [x] 1280px 桌機：無水平溢出、閱讀欄 740px、terms 網格 2 欄
+- [x] `sw.js` 預快取清單與磁碟檔案 100% 對應（16 項，含 ch3/ch4）
+- [x] 全案無根路徑、無 CDN、無 `<canvas>`、無框架
+
+### 5. 本輪修掉的一個真實版面缺陷
+
+`ch3` / `ch4` 在 375px 會產生水平溢出（scrollWidth 573 / 525 > 375）。
+根因是**過長的行內 `` `code` `` 帶 `white-space: nowrap`**（如 Ch 3 的
+`{ "role": "tool", "tool_call_id": … }` 片段），撐破閱讀欄。
+已改為：行內程式碼超過 32 字元時加上 `.inline-code--wrap`（`white-space: normal` +
+`overflow-wrap: anywhere`），短識別字（`messages`、`tool_call_id`）仍維持不斷行。
+
+---
+
 ## v3 UX 修正與內容強化（已完成 ✅）
 
 **完成日期**：2026-11-27
@@ -288,8 +388,9 @@ HW08-/
 - [ ] 新增章節只需：`data/chapters/chN.js`（export `{meta, blocks, debuggers}`）
       ＋ `data/book_index.js` 加一筆（status: "ready", module: "../data/chapters/chN.js"）；
       `js/*` 引擎與 `sw.js` 預快取清單外，**引擎不需修改**
-- [ ] **Ch 3 起每章都需附 `terms` 區塊**（格式見 AGENTS.md §2.2），
-      並沿用「核心概念首次出現即標中英對照 + 粗體」規則（AGENTS.md §2）
+      （記得同步 `sw.js` 的 PRECACHE_ASSETS 並提升 `CACHE_NAME`）
+- [ ] **Ch 5 起每章都需附 `terms` 區塊**（格式見 AGENTS.md §2.2）、
+      `meta.tags` 中文 `#標籤`（§2.3），並沿用「Ch 3 起的漸進術語規則」
 - [ ] 鍵盤操作：左右方向鍵切換步驟、Esc 關閉抽屜（Esc 已實作）
 - [ ] 除錯器：可拖曳的步驟時間軸、逐行「為什麼是這一步」的補充說明
 - [ ] 內文：跨章交叉連結（例如 1.4 連到 5.x）、章末自我測驗題

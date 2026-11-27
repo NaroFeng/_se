@@ -70,17 +70,24 @@ function writeProgress(map) {
   writeStore(LS_PROGRESS, JSON.stringify(map));
 }
 
-/** 行內格式：`code` 與 **bold**，以 DOM 節點建構，不注入原始 HTML。 */
-const INLINE_RE = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+/** 行內格式：`code`、`**bold**` 與中文 `#標籤`，皆以 DOM 節點建構，不注入原始 HTML。 */
+const INLINE_RE = /(`[^`]+`|\*\*[^*]+\*\*|#[一-鿿][一-鿿A-Za-z0-9_]*)/g;
 
 function renderInline(target, raw) {
   const text = raw == null ? "" : String(raw);
   text.split(INLINE_RE).forEach((part) => {
     if (!part) return;
     if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) {
-      target.append(h("code", "inline-code", part.slice(1, -1)));
+      const inner = part.slice(1, -1);
+      const code = h("code", "inline-code", inner);
+      // 太長的行內程式碼改為可換行，避免撐破手機版版面
+      if (inner.length > 32) code.classList.add("inline-code--wrap");
+      target.append(code);
     } else if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
       target.append(h("strong", null, part.slice(2, -2)));
+    } else if (part.length > 1 && part.startsWith("#")) {
+      // 中文 #標籤：以膠囊樣式就地標示，方便掃描
+      target.append(h("span", "inline-tag", part));
     } else {
       target.append(document.createTextNode(part));
     }
@@ -243,6 +250,20 @@ function copySearchQuery(query, button) {
 }
 
 /**
+ * 中文 `#標籤` 膠囊群（章節 meta.tags 或獨立的 tags 區塊）。
+ * @param {string[]} items
+ */
+function renderTagPills(items) {
+  const row = h("div", "tag-row");
+  (items || []).forEach((tag) => {
+    const label = String(tag).trim();
+    if (!label) return;
+    row.append(h("span", "tag-pill", label.startsWith("#") ? label : `#${label}`));
+  });
+  return row;
+}
+
+/**
  * 「本章專有名詞與延伸搜尋地圖」區塊。
  * 資料格式：{ type:"terms", title, items:[{term_zh, term_en, summary, angle, search_query}] }
  */
@@ -337,6 +358,8 @@ function renderBlock(block, context) {
       return renderCallout(block);
     case "terms":
       return renderTerms(block, context);
+    case "tags":
+      return renderTagPills(block.items || block.tags || []);
     case "debugger": {
       const holder = h("div", "debugger-holder");
       const script = context.debuggers[block.id];
@@ -426,6 +449,12 @@ function renderChapterHeader(chapter, meta, readingMinutes) {
   head.append(h("h1", "chapter-title", meta.title || chapter.title));
   head.append(h("p", "chapter-subtitle", chapter.subtitle || ""));
   if (meta.summary) head.append(h("p", "chapter-summary", meta.summary));
+
+  const tags = meta.tags || chapter.tags;
+  if (tags && tags.length) {
+    head.append(renderTagPills(tags));
+  }
+
   const readyCount = CHAPTERS.filter((c) => c.status === "ready").length;
   head.append(
     h(
@@ -706,6 +735,10 @@ document.addEventListener("click", (event) => {
 /* ---------------- 啟動 ---------------- */
 
 function boot() {
+  // 無論快取中的 DOM 狀態如何，初始化時一律先關閉所有抽屜，
+  // 避免 F5 刷新後抽屜殘留在畫面上而無法收起。
+  closeDrawers();
+
   buildToc();
   buildFileTabs();
   showFile(VIRTUAL_FILES[0]);

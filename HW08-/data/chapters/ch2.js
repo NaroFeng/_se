@@ -6,6 +6,7 @@
 
 export const meta = {
   id: "ch2",
+  tags: ["#結構化輸出", "#結束原因", "#參數控制", "#解析崩潰"],
   title: "讓文字變成介面——參數控制與結構化輸出",
   summary:
     "自由文字是給人看的，schema 是給程式讀的。temperature、max_tokens、finish_reason 決定了這條界線能不能守得住。",
@@ -20,11 +21,11 @@ export const blocks = [
   },
   {
     type: "p",
-    text: "問題出在 LLM 輸出的本質上是一串機率性的詞元序列，不是資料結構。它沒有**型別（Type）**、沒有欄位保證、沒有順序保證。它可能是這樣的：好的，以下是分析結果，接著一段 markdown 程式碼區塊，裡面才是你想要的 JSON，最後還補一句希望對你有幫助。對人完全沒問題，甚至很好讀；但對程式來說，這是一場災難——它不是合法的 JSON，解析器在第一個字元就會丟出 JSONDecodeError。",
+    text: "問題出在 LLM 輸出的本質上是一串機率性的詞元序列，不是資料結構。它沒有**型別**、沒有欄位保證、沒有順序保證。它可能是這樣的：好的，以下是分析結果，接著一段 markdown 程式碼區塊，裡面才是你想要的 JSON，最後還補一句希望對你有幫助。對人完全沒問題，甚至很好讀；但對程式來說，這是一場災難——它不是合法的 JSON，解析器在第一個字元就會丟出 JSONDecodeError。",
   },
   {
     type: "p",
-    text: "更麻煩的是，這種失敗不是偶發的。你在 prompt 裡寫「請只輸出 JSON，不要任何其他文字」，測試時大概會成功；但模型是**抽樣（Sampling）**出詞元的機率性生成器，只要某一輪的抽樣偏了一格，前綴就會冒出來。純靠 prompt 祈禱的解析流程，在生產環境一定會炸，而且通常是在凌晨、流量最小的時候。",
+    text: "更麻煩的是，這種失敗不是偶發的。你在 prompt 裡寫「請只輸出 JSON，不要任何其他文字」，測試時大概會成功；但模型是靠**抽樣**出詞元的機率性生成器，只要某一輪的抽樣偏了一格，前綴就會冒出來。純靠 prompt 祈禱的解析流程，在生產環境一定會炸，而且通常是在凌晨、流量最小的時候。",
   },
   {
     type: "p",
@@ -64,15 +65,15 @@ export const blocks = [
   },
   {
     type: "p",
-    text: "temperature 的運作方式是對 logits 做縮放後再 softmax，也就是直接改變下一個詞元的**機率分佈（Probability Distribution）**。設為 0 時分佈退化為 argmax，模型永遠選最高機率的詞元。但「argmax」不等於「位元級確定」：推論引擎的批次組合、浮點運算順序、KV cache 的命中狀態，都可能在同一個 prompt 下讓同一個位置的詞元選擇不同，尤其當字串裡有重複片段時。換句話說，**隨機種子（Seed）**固定也未必保證一致。所以正確的工程態度是：把 temperature 降到 0 只能降低失敗率，真正的保證要靠格式約束。",
+    text: "temperature 的運作方式是對 logits 做縮放後再 softmax，也就是直接改變下一個詞元的**機率分佈**。設為 0 時分佈退化為 argmax，模型永遠選最高機率的詞元。但「argmax」不等於「位元級確定」：推論引擎的批次組合、浮點運算順序、KV cache 的命中狀態，都可能在同一個 prompt 下讓同一個位置的詞元選擇不同，尤其當字串裡有重複片段時。換句話說，**隨機種子**固定也未必保證一致。所以正確的工程態度是：把 temperature 降到 0 只能降低失敗率，真正的保證要靠格式約束——這就是 #參數控制 的極限。",
   },
   {
     type: "p",
-    text: "max_tokens 是硬上限，不是提示詞。超過上限時模型不會「把話說完」，而是在中途被切斷。如果切斷點剛好落在 JSON 中間，content 就是一段不完整字串，json.loads 直接爆錯，而 finish_reason 會是 length 而非 stop。這代表你的程式必須把 finish_reason 當成第一道守門——它是「這份回應可不可信」的單一權威訊號。",
+    text: "max_tokens 是硬上限，不是提示詞。超過上限時模型不會「把話說完」，而是在中途被切斷。如果切斷點剛好落在 JSON 中間，content 就是一段不完整字串，json.loads 直接爆錯（#解析崩潰），而 finish_reason 會是 length 而非 stop。這代表你的程式必須把 finish_reason 當成第一道守門——它是「這份回應可不可信」的單一權威訊號。",
   },
   {
     type: "p",
-    text: "常見的 finish_reason 有四種：stop（自然說完）、length（撞到 max_tokens）、**內容政策過濾（Content Filter）**（被安全機制攔截），以及下一章會出現的 tool_calls（模型要求呼叫工具）。把它們混為一談是常見的 bug 來源，因為最危險的是 length：content 的前半段看起來完全合法，整體卻不完整，解析器會給出令人困惑的錯誤位置，而不是一句「你的輸出被截斷了」。",
+    text: "常見的 finish_reason 有四種：stop（自然說完）、length（撞到 max_tokens）、**內容政策過濾**（被安全機制攔截），以及下一章會出現的 tool_calls（模型要求呼叫工具）。把它們混為一談是常見的 bug 來源，因為最危險的是 length：content 的前半段看起來完全合法，整體卻不完整，解析器會給出令人困惑的錯誤位置，而不是一句「你的輸出被截斷了」。",
   },
   {
     type: "callout",
@@ -104,7 +105,7 @@ export const blocks = [
 
   {
     type: "p",
-    text: "三者常被混稱為「用 JSON 模式」，但保證強度差了一個數量級。**JSON 模式（JSON Mode）**解決的是「能不能 parse」；**結構化輸出（Structured Outputs）**解決的是「parse 完能不能直接用」。前者仍然可能給你 `{\"file\": \"app.py\", \"line\": \"2\"}` 這種型別不符的內容，你還是得自己寫驗證與轉換；後者直接保證 line 是整數、severity 落在**枚舉（Enum）**值域內。",
+    text: "三者常被混稱為「用 JSON 模式」，但保證強度差了一個數量級。**JSON 模式**解決的是「能不能 parse」；**結構化輸出（Structured Outputs）**解決的是「parse 完能不能直接用」。前者仍然可能給你 `{\"file\": \"app.py\", \"line\": \"2\"}` 這種型別不符的內容，你還是得自己寫驗證與轉換；後者直接保證 line 是整數、severity 落在**枚舉**值域內。",
   },
   {
     type: "table",
@@ -125,7 +126,7 @@ export const blocks = [
       ],
       [
         "Structured Outputs（`json_schema` + `strict`）",
-        "語法、鍵名、型別、enum、**必填欄位（Required Fields）**",
+        "語法、鍵名、型別、enum、**必填欄位**",
         "語意正確、內容屬實",
         "抽取、路由、入庫等機器對機器流程",
       ],
@@ -133,7 +134,7 @@ export const blocks = [
   },
   {
     type: "p",
-    text: "實務上的選擇原則是：只要這份輸出要進入程式，就用 Structured Outputs，並搭配 **JSON Schema（結構化描述子）** 或型別模型（例如 Pydantic）做第二道驗證。JSON Mode 的價值在於它是 Structured Outputs 的前一步——它只保證語法，你可以先快速驗證一條 pipeline 通不通，再逐步把 schema 收緊。完全不帶約束的 prompt 祈禱，只適合做探索期的人機協作。",
+    text: "實務上的選擇原則是：只要這份輸出要進入程式，就用 Structured Outputs，並搭配 **JSON Schema**（結構化描述子）或型別模型（例如 Pydantic）做第二道驗證。JSON Mode 的價值在於它是 Structured Outputs 的前一步——它只保證語法，你可以先快速驗證一條 pipeline 通不通，再逐步把 schema 收緊。完全不帶約束的 prompt 祈禱，只適合做探索期的人機協作。",
   },
   {
     type: "callout",
