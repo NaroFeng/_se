@@ -99,6 +99,9 @@ let currentChapterId = null;
 let mode = readStore(LS_MODE) === "wire" ? "wire" : "explain";
 const debuggerInstances = [];
 
+/** 還原閱讀位置的期間內，暫停寫入 localStorage 的進度。 */
+let suppressProgressWrite = false;
+
 /** 模式為全書共用：任一除錯器切換後，其餘除錯器也要同步。 */
 function syncModeButtons() {
   debuggerInstances.forEach((instance) => instance.setMode(mode));
@@ -186,6 +189,110 @@ function renderCallout(block) {
   return box;
 }
 
+/**
+ * 複製文字到剪貼簿。
+ * 優先使用 Clipboard API（非安全來源時不可用），失敗則退回 execCommand。
+ * @param {string} text
+ * @returns {Promise<boolean>}
+ */
+function copyToClipboard(text) {
+  const value = String(text == null ? "" : text);
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    return navigator.clipboard.writeText(value).then(
+      () => true,
+      () => fallbackCopy(value)
+    );
+  }
+  return Promise.resolve(fallbackCopy(value));
+}
+
+function fallbackCopy(value) {
+  try {
+    const area = document.createElement("textarea");
+    area.value = value;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "-1000px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    area.setSelectionRange(0, value.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(area);
+    return ok;
+  } catch (err) {
+    return false;
+  }
+}
+
+/** 點擊搜尋關鍵字按鈕：複製並短暫顯示「已複製」回饋。 */
+function copySearchQuery(query, button) {
+  copyToClipboard(query).then((ok) => {
+    if (button.dataset.originalLabel === undefined) {
+      button.dataset.originalLabel = button.textContent;
+    }
+    button.textContent = ok ? "已複製" : "複製失敗，請手動選取";
+    button.classList.add(ok ? "is-copied" : "is-failed");
+    if (button._copyTimer) clearTimeout(button._copyTimer);
+    button._copyTimer = setTimeout(() => {
+      button.textContent = button.dataset.originalLabel;
+      button.classList.remove("is-copied", "is-failed");
+    }, 1600);
+  });
+}
+
+/**
+ * 「本章專有名詞與延伸搜尋地圖」區塊。
+ * 資料格式：{ type:"terms", title, items:[{term_zh, term_en, summary, angle, search_query}] }
+ */
+function renderTerms(block, context) {
+  const section = h("section", "terms-block");
+
+  const title = h("h2", "terms-title", block.title || "本章專有名詞與延伸搜尋");
+  title.id = context.slugify(block.title || "terms");
+  section.append(title);
+
+  const grid = h("div", "terms-grid");
+
+  (block.items || []).forEach((item) => {
+    const card = h("article", "term-card");
+
+    const head = h("div", "term-head");
+    head.append(h("h3", "term-zh", item.term_zh || ""));
+    if (item.term_en) head.append(h("span", "term-en", item.term_en));
+    card.append(head);
+
+    if (item.summary) {
+      const summary = h("p", "term-summary");
+      renderInline(summary, item.summary);
+      card.append(summary);
+    }
+
+    if (item.angle) {
+      const angle = h("p", "term-angle");
+      angle.append(h("span", "term-angle-label", "延伸切入"));
+      const body = h("span", "term-angle-text");
+      renderInline(body, item.angle);
+      angle.append(body);
+      card.append(angle);
+    }
+
+    if (item.search_query) {
+      const btn = h("button", "term-copy", item.search_query);
+      btn.type = "button";
+      btn.setAttribute("aria-label", `複製搜尋關鍵字：${item.search_query}`);
+      btn.addEventListener("click", () => copySearchQuery(item.search_query, btn));
+      card.append(btn);
+    }
+
+    grid.append(card);
+  });
+
+  section.append(grid);
+  return section;
+}
+
 function renderBlock(block, context) {
   switch (block.type) {
     case "h2": {
@@ -228,6 +335,8 @@ function renderBlock(block, context) {
       return renderTable(block);
     case "callout":
       return renderCallout(block);
+    case "terms":
+      return renderTerms(block, context);
     case "debugger": {
       const holder = h("div", "debugger-holder");
       const script = context.debuggers[block.id];
@@ -242,7 +351,8 @@ function renderBlock(block, context) {
           writeStore(LS_MODE, next);
           syncModeButtons();
         },
-      });      debuggerInstances.push(instance);
+      });
+      debuggerInstances.push(instance);
       return holder;
     }
     default:
@@ -294,7 +404,7 @@ function renderChapterNav(chapter) {
     card.addEventListener("click", (event) => {
       event.preventDefault();
       if (target.status !== "ready") return;
-      selectChapter(target.id);
+      selectChapter(target.id, { restoreScroll: false });
     });
     card.append(h("span", "nav-card-label", direction === "prev" ? "上一章" : "下一章"));
     const body = h("span", "nav-card-body");
@@ -338,9 +448,50 @@ function estimateReadingMinutes(chapterModule) {
   return Math.max(3, Math.round(chars / 400));
 }
 
-async function selectChapter(id) {
+/**
+ * 強制回到頁面頂端：視窗捲動歸零、內部捲動容器歸零、閱讀進度條歸零。
+ * @param {boolean} zeroProgress 是否同步把儲存的閱讀進度清為 0
+ */
+function resetScrollToTop(zeroProgress) {
+  el.progress.style.width = "0%";
+
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+
+  el.article
+    .querySelectorAll(".dbg-code, .json-dump, .table-scroll, .code-pre")
+    .forEach((node) => {
+      node.scrollTop = 0;
+      node.scrollLeft = 0;
+    });
+  if (el.fileView) {
+    el.fileView.scrollTop = 0;
+    el.fileView.scrollLeft = 0;
+  }
+
+  if (zeroProgress) {
+    const map = readProgress();
+    if (currentChapterId) {
+      map[currentChapterId] = 0;
+      writeProgress(map);
+    }
+  }
+}
+
+/**
+ * 載入並渲染章節。
+ * @param {string} id 章節 id
+ * @param {{restoreScroll?: boolean}} options
+ *   restoreScroll = true  → 頁面初次重載時，依 localStorage 還原上次的閱讀位置
+ *   restoreScroll = false → 使用者主動切換章節，一律回到頂端
+ */
+async function selectChapter(id, options = {}) {
   const chapter = getChapter(id);
   if (!chapter || chapter.status !== "ready") return;
+
+  const restore = options.restoreScroll === true;
+
+  // 主動切換：先關閉抽屜並解除捲動鎖定，再進行渲染
+  if (!restore) closeDrawers();
 
   currentChapterId = chapter.id;
   writeStore(LS_CHAPTER, chapter.id);
@@ -372,24 +523,38 @@ async function selectChapter(id) {
   renderChapterNav(chapter);
   el.article.dataset.chapter = chapter.id;
 
-  updateProgressBar();
-  restoreScroll();
+  if (restore) {
+    // 先取出已儲存的閱讀比例，再捲動；不可在此之前呼叫 updateProgressBar，
+    // 否則會用當下的 scrollY（0）覆蓋掉存的進度。
+    const savedRatio = readProgress()[currentChapterId];
+    restoreScroll(savedRatio);
+  } else {
+    // 渲染完成後強制回到頂端，並立即把進度條與儲存的進度歸零
+    resetScrollToTop(true);
+    updateProgressBar();
+  }
 }
 
-function restoreScroll() {
-  const map = readProgress();
-  const ratio = map[currentChapterId];
-  if (typeof ratio === "number" && ratio > 0) {
-    requestAnimationFrame(() => {
-      const article = el.article;
-      const start = article.offsetTop;
-      const span = article.offsetHeight - window.innerHeight;
-      const target = start + span * Math.min(ratio, 1);
-      window.scrollTo({ top: Math.max(target, 0), behavior: "auto" });
-    });
-  } else {
-    window.scrollTo({ top: 0, behavior: "auto" });
+/**
+ * 還原上一次的閱讀位置（僅用於頁面初次重載）。
+ * @param {number} ratio 由 localStorage 讀出的閱讀比例（0～1）
+ */
+function restoreScroll(ratio) {
+  if (typeof ratio !== "number" || ratio <= 0) {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    updateProgressBar();
+    return;
   }
+  suppressProgressWrite = true;
+  requestAnimationFrame(() => {
+    const article = el.article;
+    const start = article.offsetTop;
+    const span = Math.max(article.offsetHeight - window.innerHeight, 1);
+    const target = start + span * Math.min(ratio, 1);
+    window.scrollTo({ top: Math.max(target, 0), left: 0, behavior: "instant" });
+    suppressProgressWrite = false;
+    updateProgressBar();
+  });
 }
 
 /* ---------------- 目錄抽屜 ---------------- */
@@ -410,8 +575,8 @@ function buildToc() {
       link.append(body);
       link.addEventListener("click", (event) => {
         event.preventDefault();
-        selectChapter(chapter.id);
-        closeDrawers();
+        // 使用者主動切換：回到頂端（含點擊目前章節的情形）
+        selectChapter(chapter.id, { restoreScroll: false });
       });
       item.append(link);
     } else {
@@ -491,6 +656,9 @@ function updateProgressBar() {
   const ratio = Math.min(Math.max((window.scrollY - start) / span, 0), 1);
   el.progress.style.width = `${(ratio * 100).toFixed(2)}%`;
 
+  // 還原閱讀位置期間不寫入，避免用當下的 scrollY 覆蓋掉存的進度
+  if (suppressProgressWrite) return;
+
   if (currentChapterId) {
     const map = readProgress();
     map[currentChapterId] = Number(ratio.toFixed(3));
@@ -548,7 +716,8 @@ function boot() {
     ? saved
     : (CHAPTERS.find((c) => c.status === "ready") || {}).id;
 
-  selectChapter(startId).catch((err) => {
+  // 頁面初次重載：依 localStorage 還原上次的閱讀位置
+  selectChapter(startId, { restoreScroll: true }).catch((err) => {
     el.article.innerHTML = "";
     const box = h("div", "load-error");
     box.append(h("p", null, "章節載入失敗。"));

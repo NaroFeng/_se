@@ -1,13 +1,13 @@
 /* Service Worker — 純靜態離線快取
  *
- * v2：重構為「閱讀優先的互動式技術書」後的檔案清單。
+ * v3：新增「terms 專有名詞地圖」區塊與章節切換捲動修正後的檔案清單。
  * 檔案異動時，務必同步更新 PRECACHE_ASSETS 並提升 CACHE_NAME 版本號，
- * activate 階段會清除所有舊版本快取。
+ * activate 階段會清除所有舊版本快取（含 v1 / v2）。
  *
  * 所有路徑皆使用 ./ 相對路徑，確保 GitHub Pages 子路徑部署可用。
  */
 
-const CACHE_NAME = "llm-agent-book-v2";
+const CACHE_NAME = "llm-agent-book-v3";
 
 const PRECACHE_ASSETS = [
   "./",

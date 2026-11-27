@@ -4,6 +4,138 @@
 
 ---
 
+## v3 UX 修正與內容強化（已完成 ✅）
+
+**完成日期**：2026-11-27
+**範圍對照**：本次需求 1～6 項；並已同步回寫 `AGENTS.md` §2.1 / §2.2 / §4
+
+### 1. 章節切換捲動語意修正（js/book.js）
+
+| 路徑 | 行為 | 實作 |
+|---|---|---|
+| 頁面初次重載 | **還原**上次的閱讀位置 | `selectChapter(id, { restoreScroll: true })` |
+| 目錄點擊切章 | **回到頂端** | `selectChapter(id, { restoreScroll: false })` |
+| 目錄點擊「目前章節」 | **回到頂端** | 同上（不特別判斷是否同章） |
+| 上一章 / 下一章卡片 | **回到頂端** | 同上 |
+
+主動切換的完整順序（已寫入 AGENTS.md §4）：
+`closeDrawers()`（關抽屜＋解除 `body.is-locked`）→ 渲染章節 →
+`window.scrollTo({ top: 0, left: 0, behavior: "instant" })` →
+重置內部捲動容器（`.dbg-code` / `.json-dump` / `.table-scroll` / `.code-pre` / `.file-view`
+的 `scrollTop` 與 `scrollLeft`）→ 進度條立即歸零 → 寫入儲存的閱讀進度 = 0。
+
+**修正過程中抓到一個真實 bug**：還原路徑原本先呼叫 `updateProgressBar()` 再呼叫 `restoreScroll()`，
+而 `updateProgressBar()` 會把當下的 `scrollY`（重載後為 0）寫回 localStorage，
+直接覆蓋掉先前存下的閱讀比例，導致「重載後位置還原」永遠失效。
+現已改為**先取出比例再捲動**，並以 `suppressProgressWrite` 旗標在還原期間暫停寫入。
+
+### 2. 新增 `terms` 區塊（js/book.js、css/style.css）
+
+資料格式（已寫入 AGENTS.md §2.2，供後續章節一致沿用）：
+
+```js
+{ type: "terms", title: "本章專有名詞與延伸搜尋地圖",
+  items: [{ term_zh, term_en, summary, angle, search_query }] }
+```
+
+- 渲染為易掃描的技術書卡片：中文專有名詞（粗體）＋ 英文對照（等寬、弱化）
+  ＋ 一句話工程定位 ＋ 「延伸切入」角度 ＋ 搜尋關鍵字按鈕。
+- 版面：375px 手機 **單欄**，≥620px 桌機 **2 欄網格**（已驗證）。
+- 搜尋按鈕：`navigator.clipboard.writeText()` 複製 `search_query`，
+  非安全來源時退回 `document.execCommand("copy")`；成功後短暫顯示「已複製」，
+  1.6 秒後還原原字串；失敗則顯示「複製失敗，請手動選取」。
+- **全區塊不含任何外部連結**（`terms-block a[href^="http"]` 數量 = 0），維持純離線 PWA。
+
+### 3. 內容強化（data/chapters/ch1.js、ch2.js）
+
+依 AGENTS.md §2 新增的「Bilingual First-Use Terminology」規則：
+
+**Ch 1 首次出現即標註**：請求主體（Request Body）、會話（Session）、
+**無狀態協定（Stateless Protocol）**、詞元（Token）、延遲（Latency）、
+訊息（Message）、重傳（Resend）、上下文（Context）、平方級（Quadratic）、
+上下文視窗（Context Window）、詞元化（Tokenization）、
+摘要（Summarization）、向量資料庫（Vector Database）、
+檢索增強生成（Retrieval-Augmented Generation, RAG）。
+
+**Ch 2 首次出現即標註**：型別（Type）、抽樣（Sampling）、溫度（Temperature）、
+最大輸出長度（Max Tokens）、結束原因（Finish Reason）、機率分佈（Probability Distribution）、
+隨機種子（Seed）、內容政策過濾（Content Filter）、
+**受限解碼（Constrained Decoding）**、JSON 模式（JSON Mode）、
+結構化輸出（Structured Outputs）、枚舉（Enum）、
+必填欄位（Required Fields）、JSON Schema（結構化描述子）。
+
+關鍵概念另以 `**粗體**` 標示以提升掃描性
+（Ch 1 共 15 處粗體、Ch 2 共 14 處，其中 Ch 1 有 14 處、Ch 2 有 10 處為中英對照粗體）。
+
+**Ch 1 terms（4 項）**：Stateless Protocol、Tokenization / Byte Pair Encoding、
+Prompt Caching / KV Cache、Context Window。
+**Ch 2 terms（4 項）**：Temperature & Top-p (Nucleus Sampling)、
+Constrained Decoding (FSM / CFG)、JSON Schema / Pydantic、Finish Reason。
+
+> 依 AGENTS.md §2.2，兩個 terms 區塊皆置於「本章小結」之前（Ch 1 在 1.5 前、Ch 2 在 2.5 前），
+> 不編號、不進入本章大綱。
+
+**敘事正文字數（不含程式碼、除錯器 JSON 與 terms 參考面板）**
+
+| 章節 | 字數 | PLAN 規格 | 狀態 |
+|---|---|---|---|
+| Ch 1 | 1,796 | 1,400–1,800 | ✅ |
+| Ch 2 | 1,841 | 1,500–1,900 | ✅ |
+
+> 為了在加入中英對照與粗體標示後仍維持規格字數，Ch 1 的敘事文字已做一輪精簡
+> （刪去重複修飾、合併同義敘述），技術內容與數字推導均未刪減。
+
+### 4. Service Worker 升版
+
+`CACHE_NAME` 由 `llm-agent-book-v2` 升為 **`llm-agent-book-v3`**；
+`activate` 會清除所有舊快取（實測 v2 / v1 皆已移除）。
+預快取清單仍為 14 項，與磁碟實際檔案 100% 對應（本次無新增或刪除檔案）。
+
+### 5. 已測項目（自動化驗證）
+
+驗證方式：Headless Chrome + DevTools Protocol（375×812 / 1280×900）。
+
+**v3 新增功能組（53/53 通過）**
+
+- [x] Ch 1 / Ch 2 各渲染 1 個 `.terms-block`、4 張 `.term-card`、4 個搜尋按鈕
+- [x] 卡片內容正確：中文名、英文對照、定位句、「延伸切入」標籤
+- [x] terms 區塊確實位於「本章小結」之前；本章大綱仍為 5 筆（terms 不編號）
+- [x] 點擊搜尋按鈕 → 按鈕文字變「已複製」且帶 `.is-copied` class
+- [x] 剪貼簿內容確實等於 `search_query`（以 `navigator.clipboard.readText()` 回讀驗證）
+- [x] 1.6 秒後按鈕還原為原查詢字串、class 移除
+- [x] terms 區塊內無任何外部連結
+- [x] **Ch 1 捲到底（scrollY = 8776、進度條 100%、儲存進度 > 0.5）→ 經目錄切到 Ch 2 後：
+      `window.scrollY === 0`、進度條 `0%`、Ch 2 儲存進度 `0`**
+- [x] 切換後抽屜確實關閉、`body.is-locked` 已解除、內部捲動容器全部歸零
+- [x] 點擊目錄中的「目前章節」同樣回到頂端
+- [x] 上一章 / 下一章卡片切換同樣回到頂端
+- [x] **重載後閱讀位置正確還原**（scrollY = 8526、進度條同步回復），
+      證明 `restoreScroll = true` 與 `false` 兩條路徑確實分流
+- [x] Service Worker：`llm-agent-book-v3` 存在、v2 與 v1 快取已清除、14 筆快取項目
+- [x] 桌機 terms 網格 2 欄、手機 1 欄；375px 無水平溢出；桌機閱讀欄 740px
+
+**v2 功能回歸組（40/40 通過，0 筆 console error / exception / 失敗請求）**
+
+- [x] Ch 1 / Ch 2 版面結構、表格、callout、程式碼區塊、terms 區塊
+- [x] 除錯器仍嵌在 1.3 之後（第 3 個 h2 之後）、14 行 Python、行號高亮
+- [x] 步進至第 5 步：3 個 `[重傳]` + 1 個 `[新增]`、prompt 185、累計 305、本機輸出出現
+- [x] Wire 檢視：徽章、註解欄位、逐行 JSON 可被 `JSON.parse` 解析、點擊展開註解
+- [x] `inspector_mode` 持久化
+- [x] 目錄抽屜 8 筆（2 ready + 6 planned，planned 附 roadmap）、範例檔案抽屜 3 個分頁
+- [x] Ch 2 雙情境：A 情境第 4 步 `phase = 錯誤` 且出現 JSONDecodeError；
+      切到 B 情境重設為 1/5、18 行 Python、第 4 步解析成功
+
+**靜態檢查**
+
+- [x] 4 個引擎檔案（`book.js` / `debugger.js` / `json_view.js` / `highlight.js`）
+      零章節文字、零 trace payload（僅含 UI 字樣與介面標籤）
+- [x] 全案無根路徑、無 CDN、無 `<canvas>`、無框架
+- [x] `sw.js` 預快取清單與磁碟檔案 100% 對應、`CACHE_NAME` = `llm-agent-book-v3`
+- [x] `manifest.json` 圖示尺寸與宣告相符、`start_url` / `scope` 皆為 `./`
+- [x] 9 個 JS module 語法檢查（`node --check`）全數通過
+
+---
+
 ## v2 重構：閱讀優先的互動式技術書 + 嵌入式 Python 步進除錯器（已完成 ✅）
 
 **完成日期**：2026-11-27
@@ -20,7 +152,7 @@
 HW08-/
 ├── index.html              # 閱讀介面外殼：進度條 / 頁首 / 閱讀欄 / 兩個抽屜
 ├── manifest.json           # PWA manifest（已改為淺色主題 #fcfcfa）
-├── sw.js                   # Service Worker：CACHE_NAME = "llm-agent-book-v2"
+├── sw.js                   # Service Worker：CACHE_NAME = "llm-agent-book-v3"
 ├── css/
 │   └── style.css           # 紙感淺色主題、740px 閱讀欄、除錯器與 JSON 檢視器樣式
 ├── js/
@@ -156,9 +288,13 @@ HW08-/
 - [ ] 新增章節只需：`data/chapters/chN.js`（export `{meta, blocks, debuggers}`）
       ＋ `data/book_index.js` 加一筆（status: "ready", module: "../data/chapters/chN.js"）；
       `js/*` 引擎與 `sw.js` 預快取清單外，**引擎不需修改**
+- [ ] **Ch 3 起每章都需附 `terms` 區塊**（格式見 AGENTS.md §2.2），
+      並沿用「核心概念首次出現即標中英對照 + 粗體」規則（AGENTS.md §2）
 - [ ] 鍵盤操作：左右方向鍵切換步驟、Esc 關閉抽屜（Esc 已實作）
 - [ ] 除錯器：可拖曳的步驟時間軸、逐行「為什麼是這一步」的補充說明
 - [ ] 內文：跨章交叉連結（例如 1.4 連到 5.x）、章末自我測驗題
+- [ ] terms 地圖：支援由術語表自動產生（避免每章手寫重複結構）、
+      或改為可摺疊的緊湊模式以省版面
 - [ ] Lighthouse / 效能檢測與字型最佳化
 - [ ] 離線安裝提示（beforeinstallprompt）
 

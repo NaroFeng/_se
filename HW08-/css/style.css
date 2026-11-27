@@ -576,6 +576,151 @@ button {
   font-weight: 700;
 }
 
+/* ---------------- 本章專有名詞與延伸搜尋地圖 ---------------- */
+
+.terms-block {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--paper-2) 0%, var(--paper) 100%);
+  padding: 14px;
+}
+
+.terms-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  letter-spacing: -0.005em;
+}
+
+.terms-title::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.terms-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.term-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+}
+
+.term-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.term-zh {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.term-en {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  letter-spacing: 0.01em;
+  word-break: break-word;
+}
+
+.term-summary {
+  font-size: 13.5px;
+  line-height: 1.72;
+  color: var(--ink-soft);
+}
+
+.term-angle {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  line-height: 1.68;
+  color: var(--ink-mute);
+}
+
+.term-angle-label {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 1px solid rgba(37, 99, 235, 0.26);
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.term-copy {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  background: var(--paper-2);
+  border: 1px dashed var(--rule-strong);
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+  text-align: left;
+  word-break: break-word;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.term-copy::before {
+  content: "搜尋　";
+  color: var(--ink-faint);
+  font-family: var(--font);
+  letter-spacing: 0.04em;
+}
+
+.term-copy:hover {
+  background: var(--paper-3);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.term-copy.is-copied {
+  background: var(--ok-soft);
+  border: 1px solid var(--ok);
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.term-copy.is-copied::before {
+  content: "";
+}
+
+.term-copy.is-failed {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.term-copy.is-failed::before {
+  content: "";
+}
+
 /* ---------------- 步進除錯器 ---------------- */
 
 .debugger-holder {
@@ -1490,6 +1635,10 @@ button {
   }
 
   .chapter-nav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .terms-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }

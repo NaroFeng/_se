@@ -20,11 +20,11 @@ export const blocks = [
   },
   {
     type: "p",
-    text: "問題出在 LLM 輸出的本質上是一串機率性的 token 序列，不是資料結構。它沒有型別、沒有欄位保證、沒有順序保證。它可能是這樣的：好的，以下是分析結果，接著一段 markdown 程式碼區塊，裡面才是你想要的 JSON，最後還補一句希望對你有幫助。對人完全沒問題，甚至很好讀；但對程式來說，這是一場災難——它不是合法的 JSON，解析器在第一個字元就會丟出 JSONDecodeError。",
+    text: "問題出在 LLM 輸出的本質上是一串機率性的詞元序列，不是資料結構。它沒有**型別（Type）**、沒有欄位保證、沒有順序保證。它可能是這樣的：好的，以下是分析結果，接著一段 markdown 程式碼區塊，裡面才是你想要的 JSON，最後還補一句希望對你有幫助。對人完全沒問題，甚至很好讀；但對程式來說，這是一場災難——它不是合法的 JSON，解析器在第一個字元就會丟出 JSONDecodeError。",
   },
   {
     type: "p",
-    text: "更麻煩的是，這種失敗不是偶發的。你在 prompt 裡寫「請只輸出 JSON，不要任何其他文字」，測試時大概會成功；但模型是機率性的抽樣器，只要某一輪的抽樣偏了一格，前綴就會冒出來。純靠 prompt 祈禱的解析流程，在生產環境一定會炸，而且通常是在凌晨、流量最小的時候。",
+    text: "更麻煩的是，這種失敗不是偶發的。你在 prompt 裡寫「請只輸出 JSON，不要任何其他文字」，測試時大概會成功；但模型是**抽樣（Sampling）**出詞元的機率性生成器，只要某一輪的抽樣偏了一格，前綴就會冒出來。純靠 prompt 祈禱的解析流程，在生產環境一定會炸，而且通常是在凌晨、流量最小的時候。",
   },
   {
     type: "p",
@@ -43,19 +43,19 @@ export const blocks = [
     headers: ["參數", "作用", "建議值", "踩到的坑"],
     rows: [
       [
-        "`temperature`",
+        "`temperature`（**溫度**）",
         "控制抽樣隨機性：0 最穩定，2 最發散",
         "抽取、路由、產生程式碼用 0.0～0.2；創意文案才調高",
         "即使設 0，也不保證位元級相同",
       ],
       [
-        "`max_tokens`",
+        "`max_tokens`（**最大輸出長度**）",
         "硬性截斷輸出的上限",
         "依最長輸出估算，並留 20～30% 餘裕",
         "它不是「請精簡回答」的指令，超過就從中間砍斷",
       ],
       [
-        "`finish_reason`",
+        "`finish_reason`（**結束原因**）",
         "本輪結束的原因",
         "每次都必須先檢查，再解析 content",
         "`length` 會讓 JSON 被砍成半截，看起來卻像合法的",
@@ -64,7 +64,7 @@ export const blocks = [
   },
   {
     type: "p",
-    text: "temperature 的運作方式是對 logits 做縮放後再 softmax。設為 0 時分佈退化為 argmax，模型永遠選最高機率的 token。但「argmax」不等於「位元級確定」：推論引擎的批次組合、浮點運算順序、KV cache 的命中狀態，都可能在同一個 prompt 下讓同一個位置的 token 選擇不同，尤其當字串裡有重複片段時。所以正確的工程態度是：把 temperature 降到 0 只能降低失敗率，真正的保證要靠格式約束。",
+    text: "temperature 的運作方式是對 logits 做縮放後再 softmax，也就是直接改變下一個詞元的**機率分佈（Probability Distribution）**。設為 0 時分佈退化為 argmax，模型永遠選最高機率的詞元。但「argmax」不等於「位元級確定」：推論引擎的批次組合、浮點運算順序、KV cache 的命中狀態，都可能在同一個 prompt 下讓同一個位置的詞元選擇不同，尤其當字串裡有重複片段時。換句話說，**隨機種子（Seed）**固定也未必保證一致。所以正確的工程態度是：把 temperature 降到 0 只能降低失敗率，真正的保證要靠格式約束。",
   },
   {
     type: "p",
@@ -72,7 +72,7 @@ export const blocks = [
   },
   {
     type: "p",
-    text: "常見的 finish_reason 有四種：stop（自然說完）、length（撞到 max_tokens）、content_filter（被內容政策攔截），以及下一章會出現的 tool_calls（模型要求呼叫工具）。把它們混為一談是常見的 bug 來源，因為最危險的是 length：content 的前半段看起來完全合法，整體卻不完整，解析器會給出令人困惑的錯誤位置，而不是一句「你的輸出被截斷了」。",
+    text: "常見的 finish_reason 有四種：stop（自然說完）、length（撞到 max_tokens）、**內容政策過濾（Content Filter）**（被安全機制攔截），以及下一章會出現的 tool_calls（模型要求呼叫工具）。把它們混為一談是常見的 bug 來源，因為最危險的是 length：content 的前半段看起來完全合法，整體卻不完整，解析器會給出令人困惑的錯誤位置，而不是一句「你的輸出被截斷了」。",
   },
   {
     type: "callout",
@@ -97,14 +97,14 @@ export const blocks = [
   },
   {
     type: "p",
-    text: "這背後的原理不是「模型變聽話了」，而是約束解碼（constrained decoding）：API 層在每一步抽樣時，只允許那些能繼續構成合法 schema 的 token。換句話說，格式保證是由模型架構層強制執行的，不是靠語言模型學會了某個格式。",
+    text: "這背後的原理不是「模型變聽話了」，而是**受限解碼（Constrained Decoding）**：API 層在每一步抽樣時，只允許那些能繼續構成合法 schema 的詞元。換句話說，格式保證是由模型架構層強制執行的，不是靠語言模型學會了某個格式。",
   },
 
   { type: "h2", text: "2.4 JSON Mode 與 Structured Outputs 的差異，以及何時該檢查 finish_reason" },
 
   {
     type: "p",
-    text: "三者常被混稱為「用 JSON 模式」，但保證強度差了一個數量級。JSON Mode 解決的是「能不能 parse」；Structured Outputs 解決的是「parse 完能不能直接用」。前者仍然可能給你 `{\"file\": \"app.py\", \"line\": \"2\"}` 這種型別不符的內容，你還是得自己寫驗證與轉換；後者直接保證 line 是整數、severity 落在 enum 內。",
+    text: "三者常被混稱為「用 JSON 模式」，但保證強度差了一個數量級。**JSON 模式（JSON Mode）**解決的是「能不能 parse」；**結構化輸出（Structured Outputs）**解決的是「parse 完能不能直接用」。前者仍然可能給你 `{\"file\": \"app.py\", \"line\": \"2\"}` 這種型別不符的內容，你還是得自己寫驗證與轉換；後者直接保證 line 是整數、severity 落在**枚舉（Enum）**值域內。",
   },
   {
     type: "table",
@@ -125,7 +125,7 @@ export const blocks = [
       ],
       [
         "Structured Outputs（`json_schema` + `strict`）",
-        "語法、鍵名、型別、enum、必填欄位",
+        "語法、鍵名、型別、enum、**必填欄位（Required Fields）**",
         "語意正確、內容屬實",
         "抽取、路由、入庫等機器對機器流程",
       ],
@@ -133,7 +133,7 @@ export const blocks = [
   },
   {
     type: "p",
-    text: "實務上的選擇原則是：只要這份輸出要進入程式，就用 Structured Outputs。JSON Mode 的價值在於它是 Structured Outputs 的前一步——它只保證語法，你可以先快速驗證一條 pipeline 通不通，再逐步把 schema 收緊。完全不帶約束的 prompt 祈禱，只適合做探索期的人機協作。",
+    text: "實務上的選擇原則是：只要這份輸出要進入程式，就用 Structured Outputs，並搭配 **JSON Schema（結構化描述子）** 或型別模型（例如 Pydantic）做第二道驗證。JSON Mode 的價值在於它是 Structured Outputs 的前一步——它只保證語法，你可以先快速驗證一條 pipeline 通不通，再逐步把 schema 收緊。完全不帶約束的 prompt 祈禱，只適合做探索期的人機協作。",
   },
   {
     type: "callout",
@@ -146,6 +146,49 @@ export const blocks = [
     variant: "concept",
     title: "保證的是形狀，不是內容",
     text: "Structured Outputs 保證你的 `severity` 一定落在 low／medium／high 之間，但它不保證這個值是對的。模型仍然可能把一個無關的檔案判成 high 嚴重度。要處理語意品質，你得靠第二層：驗證規則、信心門檻、或讓模型附上可核對的佐證欄位。",
+  },
+
+  {
+    type: "terms",
+    title: "本章專有名詞與延伸搜尋地圖",
+    items: [
+      {
+        term_zh: "溫度與 Top-p",
+        term_en: "Temperature & Top-p (Nucleus Sampling)",
+        summary:
+          "temperature 縮放 logits 決定分佈的平坦程度，top_p 再截斷累積機率過低的尾端；兩者共同決定輸出的隨機性與多樣性。",
+        angle:
+          "往上看：為何 temperature = 0 仍非位元級確定（推論批次、浮點順序、隨機種子）；往旁看：抽取任務與創意任務該用的不同區間，以及兩者同時調高時誰先生效。",
+        search_query: "temperature top_p nucleus sampling determinism seed",
+      },
+      {
+        term_zh: "受限解碼",
+        term_en: "Constrained Decoding (FSM / CFG)",
+        summary:
+          "解碼時只允許能繼續構成合法目標的詞元，把「格式」從語言模型的自由發揮變成推論引擎的硬約束；底層多以狀態機（FSM）或情境自由文法（CFG）實作。",
+        angle:
+          "往上看：保證的是形狀而非內容，語意正確性仍需第二層驗證；往旁看：FSM 與 CFG 兩種實作對巢狀結構、陣列長度與迴圈支援的差異。",
+        search_query: "constrained decoding finite state machine cfg grammar",
+      },
+      {
+        term_zh: "結構化描述子與型別驗證",
+        term_en: "JSON Schema / Pydantic",
+        summary:
+          "JSON Schema 描述輸出形狀，strict 模式要求所有欄位必填且禁止額外欄位；Pydantic 等型別模型則在程式端再驗一次，形成雙重守門。",
+        angle:
+          "往上看：schema 與程式端型別定義如何避免兩份真相（single source of truth）；往旁看：從 schema 自動產生型別、測試案例與文件的方法。",
+        search_query: "json schema strict pydantic model validation typed output",
+      },
+      {
+        term_zh: "結束原因",
+        term_en: "Finish Reason",
+        summary:
+          "回應為何停止的單一權威訊號：stop、length、content_filter、tool_calls。解析內容之前必須先檢查它，否則被截斷的 JSON 只會以誤導性的錯誤訊息爆在解析器上。",
+        angle:
+          "往上看：max_tokens 規劃失誤如何變成靜默的資料污染；往旁看：如何在 pipeline 中把不同 finish_reason 分流成不同的重試、降級與告警策略。",
+        search_query: "finish_reason stop length content_filter truncated json",
+      },
+    ],
   },
 
   { type: "h2", text: "2.5 本章小結與下一章銜接" },
