@@ -98,7 +98,6 @@ function inlineNode(tag, className, raw) {
 let currentChapterId = null;
 let mode = readStore(LS_MODE) === "wire" ? "wire" : "explain";
 const debuggerInstances = [];
-let pendingScrollRestore = null;
 
 /** 模式為全書共用：任一除錯器切換後，其餘除錯器也要同步。 */
 function syncModeButtons() {
@@ -317,11 +316,12 @@ function renderChapterHeader(chapter, meta, readingMinutes) {
   head.append(h("h1", "chapter-title", meta.title || chapter.title));
   head.append(h("p", "chapter-subtitle", chapter.subtitle || ""));
   if (meta.summary) head.append(h("p", "chapter-summary", meta.summary));
+  const readyCount = CHAPTERS.filter((c) => c.status === "ready").length;
   head.append(
     h(
       "p",
       "chapter-meta",
-      `閱讀時間約 ${readingMinutes} 分鐘　·　${chapter.number} / ${CHAPTERS.filter((c) => c.status === "ready").length} 章已完稿`
+      `閱讀時間約 ${readingMinutes} 分鐘　·　全書規劃 ${CHAPTERS.length} 章，目前完稿 ${readyCount} 章`
     )
   );
   return head;

@@ -51,6 +51,12 @@
   box-sizing: border-box;
 }
 
+/* 作者樣式中的 display 宣告會蓋過瀏覽器對 [hidden] 的預設，
+   因此在此統一強制隱藏，避免抽屜等元素無法關閉。 */
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
@@ -740,6 +746,7 @@ button {
 .code-line {
   display: flex;
   gap: 10px;
+  align-items: flex-start;
   padding: 0 12px;
   border-left: 2px solid transparent;
   white-space: pre;
@@ -1443,6 +1450,14 @@ button {
 }
 
 /* ---------------- 響應式 ---------------- */
+
+/* 手機：內文程式碼改為換行顯示，避免右側內容被裁掉而無法閱讀 */
+@media (max-width: 619px) {
+  .code-pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
 
 @media (min-width: 620px) {
   body {
