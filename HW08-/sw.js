@@ -1,21 +1,27 @@
-/* Service Worker - 純靜態離線快取
+/* Service Worker — 純靜態離線快取
+ *
+ * v2：重構為「閱讀優先的互動式技術書」後的檔案清單。
+ * 檔案異動時，務必同步更新 PRECACHE_ASSETS 並提升 CACHE_NAME 版本號，
+ * activate 階段會清除所有舊版本快取。
+ *
  * 所有路徑皆使用 ./ 相對路徑，確保 GitHub Pages 子路徑部署可用。
  */
 
-const CACHE_NAME = "llm-anatomy-v1";
+const CACHE_NAME = "llm-agent-book-v2";
 
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/style.css",
-  "./js/app.js",
-  "./js/player.js",
-  "./js/inspector.js",
-  "./data/chapters.js",
+  "./js/book.js",
+  "./js/debugger.js",
+  "./js/highlight.js",
+  "./js/json_view.js",
+  "./data/book_index.js",
   "./data/files.js",
-  "./data/traces/ch1.json",
-  "./data/traces/ch2.json",
+  "./data/chapters/ch1.js",
+  "./data/chapters/ch2.js",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
 ];
@@ -34,7 +40,9 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+        Promise.all(
+          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        )
       )
       .then(() => self.clients.claim())
   );

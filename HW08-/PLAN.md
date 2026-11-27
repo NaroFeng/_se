@@ -1,102 +1,136 @@
-# PLAN.md - Phase 1: Core PWA Engine + Ch 1 & Ch 2
+# PLAN.md - v2 Refactor: Reading-First Technical Book + Step Debugger (Ch 1 & Ch 2)
 
-## 1. Scope & Non-Goals
-- **IN SCOPE (Phase 1)**:
-  - Complete PWA shell (`index.html`, `manifest.json`, `sw.js`, PNG icons).
-  - Interactive Book UI (chapter switcher, concise prose section, embedded trace player, dual-view inspector, Token/Context meter).
-  - Virtual Project Inspector modal/drawer showing the 3 fixed files (`app.py`, `test_app.py`, `error.log`).
-  - Complete prose and trace JSON for **Ch 1** and **Ch 2**.
-- **OUT OF SCOPE (Defer to Phase 2)**:
-  - Ch 3 (Agent Loop), Ch 4 (Context Overflow & Search), Ch 5 (LLM vs Workflow vs Agent Sandbox).
-  - Real HTTP calls to external LLM APIs (strictly offline deterministic replay).
+## 1. Scope & File Migration
+- **KEEP**: `manifest.json`, `assets/icon-192.png`, `assets/icon-512.png`, `data/files.js`.
+- **DELETE OBSOLETE FILES**: `js/player.js`, `js/inspector.js`, `data/chapters.js`, `data/traces/ch1.json`, `data/traces/ch2.json` (and remove empty `data/traces/` directory).
+- **BUILD IN THIS PHASE**:
+  - Clean editorial Book UI (`index.html`, `css/style.css`, `js/book.js`).
+  - Unified Inline Step Debugger (`js/debugger.js`) + Wire JSON Renderer (`js/json_view.js`).
+  - Book index (`data/book_index.js`) listing all 7 planned chapters + Appendix (Ch 3–Ch 7 & Appendix clearly marked as `status: "planned"` and disabled in TOC with short roadmap descriptions; Ch 1 & Ch 2 marked `status: "ready"`).
+  - Full, substantive long-form content + interactive debugger scripts for **Ch 1** and **Ch 2**.
+  - Updated `sw.js` (`CACHE_NAME = "llm-agent-book-v2"`) matching 100% of current files.
 
-## 2. Shared Virtual Scenario (貫穿全書的極簡案例)
-All chapters reference the same 3 tiny files:
-1. `app.py`:
-   ```python
-   def get_avg(nums):
-       return sum(nums) / len(nums)
-   ```
-2. `test_app.py`:
-   ```python
-   from app import get_avg
-   assert get_avg([80, 90]) == 85
-   assert get_avg([]) == 0  # Triggers ZeroDivisionError
-   ```
-3. `error.log`:
-   `ZeroDivisionError: division by zero at app.py line 2`
+## 2. Book Layout & Editorial Typography Spec
+- **Visual Style**: Clean paper-like light theme (`#fcfcfa` background, `#1c1e21` ink, crisp dark `#181a1f` code blocks, muted accent color `#2563eb` for active code lines and links). Comfortable line-height (`1.78`), clear vertical rhythm, max reading column `740px` centered on desktop, full-bleed readable padding on `375px` mobile.
+- **Navigation**:
+  - Sticky minimal header: Book title (`從 LLM API 到 Agent：系統介面與迴圈設計`), TOC Drawer toggle (`目錄`), and Virtual Files drawer button (`範例檔案`).
+  - Top thin reading progress bar synced to scroll position.
+  - Bottom chapter footer: `上一章` / `下一章` cards.
+- **Structured Block Renderer (`js/book.js`)**:
+  Chapter files export an ordered `blocks` array supporting these semantic block types:
+  - `h2`, `h3`: Section headings (auto-linked to in-chapter outline).
+  - `p`: Rich paragraph (supports inline `` `code` `` and `**bold**` safely parsed without raw HTML injection).
+  - `ul` / `ol`: Bulleted or numbered lists.
+  - `code`: Syntax-highlighted code block with `lang` label (e.g., `python`, `json`, `http`) and optional `caption`.
+  - `table`: Clean scrollable comparison table (`headers`, `rows`).
+  - `callout`: Highlighted box with `variant` (`"concept"` | `"pitfall"` | `"rule"`), `title`, and body text.
+  - `debugger`: Embeds an interactive Step Debugger instance by `debuggerId` right inside the reading flow.
 
-## 3. UI Layout Specification
-Vertical stack inside `<main>`:
-1. **Top Bar**: Book title + Chapter selector drawer/pills + button to peek at the 3 Virtual Files.
-2. **Chapter Prose Card**: Max 3 short blocks (`1. 生活直覺`, `2. 核心機制`, `3. 操作觀察重點`) — readable in under 2 minutes.
-3. **Interactive Trace Stage (SVG + Controls)**:
-   - 4 fixed SVG nodes arranged cleanly for mobile (2x2 grid or diamond layout): `User (使用者)`, `Host (你的程式)`, `LLM API (雲端模型)`, `Local Tool (本地工具)`.
-   - Inactive nodes for a chapter appear dimmed (e.g., `Local Tool` is dimmed/disabled in Ch 1).
-   - Animated packet dot moves along the SVG path from `step.from` to `step.to`, showing `packet_label`.
-   - **Token / Payload Meter**: Visual progress bar showing `prompt_tokens` and `completion_tokens` growing across steps.
-   - Controls: `上一步`, `播放 / 暫停`, `下一步`, `重播`, plus step progress indicator (`Step 2 / 6`).
-4. **Dual-View I/O Inspector**:
-   - Segmented toggle: `[ 科普白話 ]` / `[ 真實 API JSON ]` (synced globally via `localStorage`).
-   - Beginner view shows: `title`, `summary`, `takeaway`, plus a compact visual list of current `messages[]` array items so users see memory accumulating.
-   - Real API view shows: HTTP direction badge (`POST /v1/chat/completions` or `HTTP 200 OK`), formatted JSON payload strictly following **OpenAI Chat Completions format**, with highlighted clickable keys that display explanations from `annotations`.
+## 3. Unified Debugger Data Schema
+Each chapter file (`data/chapters/ch1.js`, `ch2.js`) exports `{ meta, blocks, debuggers }`.
+Each entry in `debuggers` follows this schema:
 
-## 4. Standardized Trace JSON Schema (`data/traces/ch*.json`)
-Each trace file must follow this exact schema:
-```json
+```js
 {
-  "chapter_id": "ch1",
-  "active_nodes": ["user", "host", "llm"],
-  "context_limit": 2000,
-  "steps": [
+  title: "除錯器標題",
+  subtitle: "引導讀者觀察的具體重點",
+  scenarios: [
     {
-      "step_id": 1,
-      "from": "user",
-      "to": "host",
-      "packet_label": "貼上報錯訊息",
-      "token_usage": { "prompt": 0, "completion": 0 },
-      "messages_snapshot": ["system", "user(1)"],
-      "beginner_view": {
-        "title": "...",
-        "summary": "...",
-        "takeaway": "..."
-      },
-      "real_api_view": {
-        "direction": "Client Event / POST /v1/chat/completions / HTTP 200",
-        "payload": {},
-        "annotations": {
-          "key_name": "Plain Chinese explanation of this OpenAI API field"
+      id: "default",
+      label: "情境名稱",
+      code_lines: [
+        "import requests",
+        "..."
+      ],
+      steps: [
+        {
+          step_label: "第 1 步：...",
+          phase: "host", // "host" | "request" | "response" | "error" | "done"
+          active_lines: [4, 5], // 1-based line numbers highlighted in code_lines
+          metrics: {
+            prompt_tokens: 65,
+            completion_tokens: 0,
+            cumulative_tokens: 65,
+            finish_reason: null
+          },
+          stack_items: [
+            { role: "system", preview: "你是嚴謹的 Python 除錯助手。", status: "normal" },
+            { role: "user", preview: "程式報 ZeroDivisionError...", status: "new" }
+            // status: "normal" | "resent" | "new" | "error"
+          ],
+          console_output: null, // Optional string shown in mini terminal block (e.g., Python stdout or JSONDecodeError)
+          explanation: "紮實的技術說明，指出這一步控制權在哪裡、資料發生了什麼變化。",
+          wire_view: {
+            direction: "POST /v1/chat/completions",
+            payload: { /* Valid OpenAI Chat Completions JSON */ },
+            annotations: {
+              "messages[0]": "說明文字..."
+            }
+          }
         }
-      }
+      ]
     }
   ]
 }
 ```
 
-## 5. Chapter Content & Exact Trace Scripts
+## 4. Chapter Content Requirements (Substantive Technical Depth)
 
-### Ch 1: 失憶的問答機（Stateless API 與 messages 陣列）
-- **Learning Goal**: Destroy the illusion that LLM "remembers" past turns. Show that every HTTP call is stateless, and multi-turn chat works only because `Host` resends the entire `messages[]` array each time, causing `prompt_tokens` to grow.
-- **Required 6 Steps in `data/traces/ch1.json`**:
-  1. `user -> host`: User asks "程式報 `ZeroDivisionError`，幫我修" (without attaching `app.py`).
-  2. `host -> llm`: `POST /v1/chat/completions` with `messages`: `[system, user(1)]`. (`prompt: 65`)
-  3. `llm -> host`: `HTTP 200` returning `role: "assistant"` guessing blindly because it cannot see local files. (`prompt: 65, completion: 55`)
-  4. `user -> host`: User copies and pastes `app.py` content manually ("這是程式碼...").
-  5. `host -> llm`: **Crucial Step** — `POST /v1/chat/completions` resending ALL 4 messages `[system, user(1), assistant(1), user(2)]`. Highlight in both views that `Host` had to re-ship previous history! (`prompt: 185`)
-  6. `llm -> host`: `HTTP 200` returning exact fix (`if not nums: return 0`). (`prompt: 185, completion: 70`)
+### Shared Scenario Context (from `data/files.js`)
+Use the consistent 3-file bug scenario (`app.py` with `get_avg` missing empty-list check, `test_app.py`, `error.log`) as concrete grounding across chapters, without restricting explanations to trivial chat.
 
-### Ch 2: 誰在按按鈕？（Function Calling 與控制權邊界）
-- **Learning Goal**: Show that LLM still has ZERO execution permission. It outputs a structured `tool_calls` JSON request; `Host` parses it, runs `read_file` locally, and sends the file content back as `role: "tool"` with matching `tool_call_id`.
-- **Required 7 Steps in `data/traces/ch2.json`**:
-  1. `user -> host`: User asks "執行測試出現 `ZeroDivisionError at app.py line 2`，幫我查原因".
-  2. `host -> llm`: `POST /v1/chat/completions` containing `messages` AND `tools: [{ type: "function", function: { name: "read_file", parameters: { path: string } } }]`. Annotate `tools` schema. (`prompt: 160`)
-  3. `llm -> host`: **Crucial Step** — `HTTP 200` with `role: "assistant"`, `content: null`, and `tool_calls: [{ id: "call_read_01", type: "function", function: { name: "read_file", arguments: "{\"path\":\"app.py\"}" } }]`. Annotate `content: null`, `id`, and stringified `arguments`. (`prompt: 160, completion: 28`)
-  4. `host -> tool`: `Host` parses JSON, executes local `read_file("app.py")`. Show clearly that LLM is idle here.
-  5. `tool -> host`: Local filesystem returns the 2 lines of `app.py`.
-  6. `host -> llm`: **Crucial Step** — `POST /v1/chat/completions` appending BOTH the assistant's `tool_calls` message AND `{ role: "tool", tool_call_id: "call_read_01", content: "def get_avg(nums):\n    return sum(nums) / len(nums)" }`. Annotate why `tool_call_id` must match `call_read_01`. (`prompt: 245`)
-  7. `llm -> host`: `HTTP 200` returning final text explanation (`role: "assistant"`, `content: "..."`) pinpointing the empty list bug. (`prompt: 245, completion: 80`)
+---
 
-## 6. PWA & Verification Checklist
-- `manifest.json`: `start_url: "./"`, `scope: "./"`, `display: "standalone"`, valid `icon-192.png` and `icon-512.png` (generate simple clean geometric PNG icons programmatically using Python or Node during build so no broken links exist).
-- `sw.js`: Precaches all HTML, CSS, JS, JSON, and icon files using relative paths (`./index.html`, etc.).
-- Verify no console errors when served via `python -m http.server 8000` and responsive layout holds at `375px` width.
+### Chapter 1 (`data/chapters/ch1.js`): API 的物理本質——無狀態協定與 Token 計費
+- **Target Length**: 1,400–1,800 Traditional Chinese characters of real, structured technical writing (excluding code & debugger JSON).
+- **Required Sections**:
+  1. `1.1 打破錯覺：為什麼模型其實沒有「記憶」` — Explain HTTP Statelessness. Contrast ChatGPT Web UI (which stores chat history in a backend database) with raw `/v1/chat/completions` API (every request is completely isolated).
+  2. `1.2 拆解請求結構：messages 陣列與三種角色` — Explain `system` (behavioral contract), `user` (current input), `assistant` (past model replies fed back as context). Include a clean comparison table of the 3 roles and a complete Python `requests.post` minimal example.
+  3. `1.3 步進觀察：多輪對話背後的重傳與 Token 膨脹` — **Embed `debugger` (`ch1_stateless`) here**.
+     - **Single Scenario (`2 輪除錯對話`)**, **7 steps**, Python code (~14 lines) showing `messages = [...]`, `append`, and two `requests.post(...)` calls:
+       - Step 1: Initialize `messages` with `system` + Turn 1 `user` ("跑測試出現 ZeroDivisionError").
+       - Step 2: First `requests.post` (`prompt_tokens: 65`, `cumulative: 65`).
+       - Step 3: Receive `assistant` reply (guessing blindly because it has no code) and `messages.append(reply)` (`completion: 55`, `cumulative: 120`, `finish_reason: "stop"`).
+       - Step 4: User pastes `app.py`; Host runs `messages.append(user_2)`.
+       - Step 5 (**Key Step**): Second `requests.post` — show first 3 items marked `[重傳]` and item 4 marked `[新增]`. `prompt_tokens` jumps to `185`, `cumulative_tokens` hits `305` (demonstrating why multi-turn cost grows quadratically / triangularly).
+       - Step 6: Receive accurate fix (`if not nums: return 0`), `completion: 70`, `cumulative: 375`.
+       - Step 7: Host prints final answer; summarize total cost vs. single-turn cost.
+  4. `1.4 工程視角：Token 計費的平方級陷阱與常見誤區` — Explain with concrete arithmetic why a 20-turn conversation resends early turns 19 times (`1 + 2 + ... + N = N(N+1)/2`). Include a `pitfall` Callout ("別把整份日誌無腦塞進 system prompt") and a `concept` Callout bridging raw `requests.post` to the `openai` Python SDK (with a 5-line equivalence snippet).
+  5. `1.5 本章小結與下一章銜接` — Now we know how to send and receive text, why can't a program reliably act on free-form text? Lead into Ch 2.
+
+---
+
+### Chapter 2 (`data/chapters/ch2.js`): 讓文字變成介面——參數控制與結構化輸出
+- **Target Length**: 1,500–1,900 Traditional Chinese characters of real, structured technical writing.
+- **Required Sections**:
+  1. `2.1 從「給人看」到「給程式讀」的斷層` — Explain why LLM output is fundamentally a probabilistic token stream, whereas software pipelines require deterministic data structures (dicts, typed fields).
+  2. `2.2 影響 I/O 穩定性的三個關鍵參數` — Concrete engineering breakdown (with a reference table):
+     - `temperature` (sampling randomness: why `0` or low values like `0.0–0.2` are used for extraction/routing/coding, and why even `temperature: 0` isn't 100% bitwise deterministic).
+     - `max_tokens` (hard output cap, NOT a summarization instruction—exceeding it truncates mid-JSON and breaks parsers).
+     - `finish_reason` (`"stop"` vs. `"length"` vs. `"content_filter"` vs. upcoming `"tool_calls"`): why Host code MUST inspect `finish_reason` before parsing `content`.
+  3. `2.3 步進對照：自由文字崩潰 vs. Structured Outputs 穩定解析` — **Embed `debugger` (`ch2_structured`) here**.
+     - **Dual Scenarios** inside the same debugger so readers can switch and compare side-by-side:
+       - **Scenario A (`無約束自由文字 -> 解析失敗`)**, 5 steps, Python code calling `requests.post` without `response_format` and then running `data = json.loads(content)`:
+         1. Build prompt asking LLM to return JSON diagnosis for `error.log` (without `response_format`).
+         2. `POST /v1/chat/completions` (`temperature: 0.7`, no schema).
+         3. LLM replies politely wrapped in Markdown fences: ```` ```json\n{"file": "app.py", ...}\n``` ```` plus leading text `"好的，以下是分析結果："`. (`finish_reason: "stop"`).
+         4. Python runs `json.loads(content)` -> **Error Step (`phase: "error"`)** showing real `console_output`: `json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`.
+         5. Diagnostic takeaway: relying on prompt begging ("請只輸出 JSON，不要廢話") always leaks in production.
+       - **Scenario B (`Structured Outputs -> 穩定入庫`)**, 5 steps, Python code adding `temperature: 0` and `response_format: { type: "json_schema", json_schema: { name: "bug_diagnosis", strict: true, schema: {...} } }`:
+         1. Define `response_format` JSON Schema requiring `file` (string), `line` (integer), `severity` (enum: `low|medium|high`), `fix_summary` (string).
+         2. `POST /v1/chat/completions` with `temperature: 0` and `response_format` (annotated in Wire JSON view).
+         3. LLM returns pure guaranteed JSON string matching schema (`{"file":"app.py","line":2,"severity":"high","fix_summary":"在除法前檢查 nums 是否為空串列"}`).
+         4. Python checks `finish_reason == "stop"`, runs `json.loads(content)` -> **Success** showing clean `console_output`: `Parsed OK -> file='app.py', line=2, severity='high'`.
+         5. Engineering takeaway: Constrained Decoding forces token probabilities at the API layer, turning probabilistic text into a typed contract.
+  4. `2.4 JSON Mode 與 Structured Outputs 的差異，以及何時該檢查 finish_reason` — Clear table comparing: Prompt-only JSON vs. `json_object` (JSON Mode: guarantees valid JSON syntax, NOT exact keys/types) vs. `json_schema` with `strict: true` (Structured Outputs: guarantees both syntax and schema). Add a `pitfall` Callout explaining what happens when `max_tokens` is too small (`finish_reason: "length"` cuts JSON in half).
+  5. `2.5 本章小結與下一章銜接` — Once a model can reliably emit structured JSON contracts, we are just one step away from letting it emit **action intents**—which is exactly how Function Calling works in Ch 3.
+
+## 5. Verification Checklist
+1. Serve via `python -m http.server 8000` and verify with headless browser (375px mobile & 1280px desktop):
+   - Zero console errors, zero failed network requests, zero horizontal overflow.
+   - TOC drawer opens/closes cleanly; Ch 1 and Ch 2 load full multi-section prose; Ch 3–Ch 7 + Appendix display cleanly as planned roadmap items.
+   - Inline debugger renders *inside* section 1.3 and 2.3 (not at page top).
+   - Stepping through Ch 1 highlights active Python lines, accumulates `messages[]` with `[重傳]` / `[新增]` tags, and updates cumulative token metrics.
+   - Switching between Scenario A and Scenario B in Ch 2 cleanly resets step index, displays `JSONDecodeError` console output in Scenario A, and valid parsed output in Scenario B.
+   - Clicking annotated keys in `原始 OpenAI JSON` view expands inline explanations; all wire payloads parse as valid JSON.
+   - `sw.js` precache list matches 100% of actual files on disk; `CACHE_NAME` bumped to `v2`.

@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0b1020",
-  "theme_color": "#0b1020",
+  "background_color": "#fcfcfa",
+  "theme_color": "#fcfcfa",
   "categories": ["education", "books", "developer"],
   "icons": [
     {

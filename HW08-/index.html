@@ -3,94 +3,76 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>LLM 呼叫解剖書｜從無狀態 API 到 Function Calling</title>
+    <title>從 LLM API 到 Agent：系統介面與迴圈設計</title>
     <meta
       name="description"
-      content="用一個極簡 Python 專案，逐章拆解 LLM API 的真實運作：無狀態請求、messages 陣列、Function Calling 與控制權邊界。"
+      content="以一個極簡 Python 專案為共同場景，逐章拆解 LLM 應用程式真正的系統邊界：無狀態協定、Token 計費、結構化輸出、Function Calling、Agent 迴圈與上下文治理。"
     />
-    <meta name="theme-color" content="#0b1020" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#fcfcfa" />
+    <meta name="color-scheme" content="light" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" href="./assets/icon-192.png" />
     <link rel="apple-touch-icon" href="./assets/icon-192.png" />
     <link rel="stylesheet" href="./css/style.css" />
   </head>
   <body>
-    <div class="app">
-      <header class="topbar">
-        <div class="topbar-inner wrap">
-          <div class="brand">
-            <span class="brand-mark" aria-hidden="true">
-              <i class="dot dot-user"></i><i class="dot dot-host"></i>
-              <i class="dot dot-llm"></i><i class="dot dot-tool"></i>
-            </span>
-            <span class="brand-text">
-              <strong>LLM 呼叫解剖書</strong>
-              <small>從無狀態 API 到 Function Calling</small>
-            </span>
-          </div>
-          <button class="ghost-btn" id="btn-files" type="button" aria-haspopup="dialog">
-            專案檔案
-          </button>
-        </div>
-        <nav class="chapter-bar" aria-label="章節選擇">
-          <div class="wrap">
-            <div class="pill-row" id="chapter-pills" role="tablist"></div>
-          </div>
-        </nav>
-      </header>
-
-      <main class="wrap main">
-        <section class="card prose-card" id="prose-card" aria-live="polite">
-          <div class="card-head">
-            <span class="chapter-tag" id="chapter-tag">CH 1</span>
-            <h2 class="chapter-title" id="chapter-title">載入中…</h2>
-            <p class="chapter-sub" id="chapter-sub"></p>
-          </div>
-          <div class="prose" id="prose"></div>
-        </section>
-
-        <section class="card stage-card">
-          <div class="card-head">
-            <h3>互動封包軌跡</h3>
-            <span class="step-indicator" id="step-indicator">Step 0 / 0</span>
-          </div>
-          <div id="stage"></div>
-        </section>
-
-        <section class="card inspector-card">
-          <div class="card-head">
-            <h3>I/O 檢視器</h3>
-            <div class="segmented" id="mode-toggle" role="tablist" aria-label="檢視模式">
-              <button class="seg-btn" type="button" role="tab" data-mode="beginner">科普白話</button>
-              <button class="seg-btn" type="button" role="tab" data-mode="api">真實 API JSON</button>
-            </div>
-          </div>
-          <div id="inspector"></div>
-        </section>
-      </main>
-
-      <footer class="wrap foot">
-        <p>純靜態離線 PWA · 無框架、無建置、零外部相依。</p>
-      </footer>
+    <div class="progress-rail" role="presentation">
+      <div class="progress-fill" id="reading-progress"></div>
     </div>
 
-    <div class="modal" id="files-modal" hidden>
-      <div class="modal-backdrop" data-close></div>
-      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="files-title">
-        <div class="modal-head">
-          <h3 id="files-title">虛擬專案檔案</h3>
-          <button class="ghost-btn" type="button" data-close>關閉</button>
+    <header class="site-header">
+      <div class="header-inner">
+        <button class="header-btn" id="btn-toc" type="button" aria-expanded="false" aria-controls="toc-drawer">
+          目錄
+        </button>
+        <div class="header-center">
+          <span class="header-title">從 LLM API 到 Agent</span>
+          <span class="header-sub">系統介面與迴圈設計</span>
         </div>
-        <div class="file-tabs" id="file-tabs" role="tablist"></div>
-        <pre class="file-view" id="file-view"></pre>
-        <p class="modal-note">
-          全書共用同一組檔案。Ch 1 讓你手動貼出 <code>app.py</code>，Ch 2 則交給
-          <code>read_file</code> 工具去讀。
-        </p>
+        <button class="header-btn" id="btn-files" type="button" aria-expanded="false" aria-controls="files-drawer">
+          範例檔案
+        </button>
       </div>
-    </div>
+    </header>
 
-    <script type="module" src="./js/app.js"></script>
+    <main class="reading-col">
+      <article class="article" id="article">
+        <p class="loading-note">載入章節中…</p>
+      </article>
+      <nav class="chapter-nav" id="chapter-nav" aria-label="章節導覽"></nav>
+    </main>
+
+    <footer class="site-footer">
+      <p>純靜態離線 PWA · 無框架、無建置、零外部相依。</p>
+    </footer>
+
+    <div class="scrim" id="scrim" hidden></div>
+
+    <aside class="drawer drawer--left" id="toc-drawer" aria-label="章節目錄" hidden>
+      <div class="drawer-head">
+        <h2 class="drawer-title">目錄</h2>
+        <button class="drawer-close" type="button" aria-label="關閉">✕</button>
+      </div>
+      <nav class="toc">
+        <ul class="toc-list" id="toc-list"></ul>
+      </nav>
+      <p class="drawer-note">
+        已完稿章節可直接閱讀；標示「規劃中」的章節會先列出內容大綱。
+      </p>
+    </aside>
+
+    <aside class="drawer drawer--right" id="files-drawer" aria-label="範例專案檔案" hidden>
+      <div class="drawer-head">
+        <h2 class="drawer-title">範例專案檔案</h2>
+        <button class="drawer-close" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="drawer-note">
+        全書共用的極簡案例。第一章要你自己把 <code>app.py</code> 貼進對話，第二章則示範如何用結構化輸出解析同一份 <code>error.log</code>。
+      </p>
+      <div class="file-tabs" id="file-tabs" role="tablist"></div>
+      <pre class="file-view" id="file-view"></pre>
+    </aside>
+
+    <script type="module" src="./js/book.js"></script>
   </body>
 </html>
