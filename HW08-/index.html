@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>LLM 呼叫解剖書｜從無狀態 API 到 Function Calling</title>
+    <meta
+      name="description"
+      content="用一個極簡 Python 專案，逐章拆解 LLM API 的真實運作：無狀態請求、messages 陣列、Function Calling 與控制權邊界。"
+    />
+    <meta name="theme-color" content="#0b1020" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="topbar-inner wrap">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <i class="dot dot-user"></i><i class="dot dot-host"></i>
+              <i class="dot dot-llm"></i><i class="dot dot-tool"></i>
+            </span>
+            <span class="brand-text">
+              <strong>LLM 呼叫解剖書</strong>
+              <small>從無狀態 API 到 Function Calling</small>
+            </span>
+          </div>
+          <button class="ghost-btn" id="btn-files" type="button" aria-haspopup="dialog">
+            專案檔案
+          </button>
+        </div>
+        <nav class="chapter-bar" aria-label="章節選擇">
+          <div class="wrap">
+            <div class="pill-row" id="chapter-pills" role="tablist"></div>
+          </div>
+        </nav>
+      </header>
+
+      <main class="wrap main">
+        <section class="card prose-card" id="prose-card" aria-live="polite">
+          <div class="card-head">
+            <span class="chapter-tag" id="chapter-tag">CH 1</span>
+            <h2 class="chapter-title" id="chapter-title">載入中…</h2>
+            <p class="chapter-sub" id="chapter-sub"></p>
+          </div>
+          <div class="prose" id="prose"></div>
+        </section>
+
+        <section class="card stage-card">
+          <div class="card-head">
+            <h3>互動封包軌跡</h3>
+            <span class="step-indicator" id="step-indicator">Step 0 / 0</span>
+          </div>
+          <div id="stage"></div>
+        </section>
+
+        <section class="card inspector-card">
+          <div class="card-head">
+            <h3>I/O 檢視器</h3>
+            <div class="segmented" id="mode-toggle" role="tablist" aria-label="檢視模式">
+              <button class="seg-btn" type="button" role="tab" data-mode="beginner">科普白話</button>
+              <button class="seg-btn" type="button" role="tab" data-mode="api">真實 API JSON</button>
+            </div>
+          </div>
+          <div id="inspector"></div>
+        </section>
+      </main>
+
+      <footer class="wrap foot">
+        <p>純靜態離線 PWA · 無框架、無建置、零外部相依。</p>
+      </footer>
+    </div>
+
+    <div class="modal" id="files-modal" hidden>
+      <div class="modal-backdrop" data-close></div>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="files-title">
+        <div class="modal-head">
+          <h3 id="files-title">虛擬專案檔案</h3>
+          <button class="ghost-btn" type="button" data-close>關閉</button>
+        </div>
+        <div class="file-tabs" id="file-tabs" role="tablist"></div>
+        <pre class="file-view" id="file-view"></pre>
+        <p class="modal-note">
+          全書共用同一組檔案。Ch 1 讓你手動貼出 <code>app.py</code>，Ch 2 則交給
+          <code>read_file</code> 工具去讀。
+        </p>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

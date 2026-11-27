@@ -1,0 +1,29 @@
+{
+  "name": "LLM 呼叫解剖書",
+  "short_name": "LLM解剖書",
+  "description": "用一個極簡 Python 專案，逐章拆解 LLM API 的真實運作：無狀態請求、messages 陣列、Function Calling 與控制權邊界。",
+  "lang": "zh-TW",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "categories": ["education", "books", "developer"],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

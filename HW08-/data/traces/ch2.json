@@ -1,0 +1,309 @@
+{
+  "chapter_id": "ch2",
+  "title": "誰在按按鈕？",
+  "active_nodes": ["user", "host", "llm", "tool"],
+  "context_limit": 512,
+  "steps": [
+    {
+      "step_id": 1,
+      "from": "user",
+      "to": "host",
+      "packet_label": "貼上錯誤與檔名",
+      "token_usage": { "prompt": 0, "completion": 0 },
+      "messages_snapshot": [],
+      "beginner_view": {
+        "title": "第一步：還是那句求助",
+        "summary": "使用者說「執行測試出現 ZeroDivisionError at app.py line 2，幫我查原因」。Host 收到訊息，還沒有送出任何請求。",
+        "takeaway": "使用者給了檔名，但沒給檔案內容。"
+      },
+      "real_api_view": {
+        "direction": "Client Event / 本機事件（尚未送出 HTTP 請求）",
+        "payload": {
+          "role": "user",
+          "content": "執行測試出現 ZeroDivisionError at app.py line 2，幫我查原因。"
+        },
+        "annotations": {
+          "role": "訊息身分。此刻它還只是 Host 記憶體裡的一則字串，沒送出之前不算「對話」。",
+          "content": "使用者提到了檔名 app.py，但沒有附上內容。模型即使想讀，也沒有東西可讀。"
+        }
+      }
+    },
+    {
+      "step_id": 2,
+      "from": "host",
+      "to": "llm",
+      "packet_label": "POST ＋ tools 說明書",
+      "token_usage": { "prompt": 160, "completion": 0 },
+      "messages_snapshot": ["system", "user(1)"],
+      "beginner_view": {
+        "title": "第二步：連同「工具說明書」一起送",
+        "summary": "Host 這次多送了一個 tools 陣列，告訴模型：我這邊有 read_file 可用，參數是 path（字串）。prompt_tokens = 160，比第 1 章同類呼叫多 95。",
+        "takeaway": "tools 只是一份說明書：模型看到工具的「規格」，不代表它能自己執行。"
+      },
+      "real_api_view": {
+        "direction": "Client Event / POST /v1/chat/completions",
+        "payload": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "system",
+              "content": "你是一位 Python 除錯助手，可以使用 read_file 工具讀取本機檔案內容。請用繁體中文回答。"
+            },
+            {
+              "role": "user",
+              "content": "執行測試出現 ZeroDivisionError at app.py line 2，幫我查原因。"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "description": "讀取本機檔案的完整文字內容。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "要讀取的檔案路徑，例如 app.py"
+                    }
+                  },
+                  "required": ["path"]
+                }
+              }
+            }
+          ],
+          "temperature": 0.2,
+          "stream": false
+        },
+        "annotations": {
+          "tools": "告訴模型「你的 Host 端有哪些工具可以用」的規格清單。這只是說明，不是權限——模型仍然碰不到你的檔案。",
+          "tools[0].type": "工具型別。function 代表這是一支可呼叫的函式。",
+          "tools[0].function.name": "工具名稱。模型會把這個名字原樣填進 tool_calls[].function.name。",
+          "tools[0].function.description": "工具用途描述。模型靠它判斷「什麼時候該用這支工具」。",
+          "tools[0].function.parameters": "JSON Schema，描述參數的形狀。你的 Host 只會照這份 schema 驗證模型給的參數。",
+          "parameters.type": "參數容器型別，object 表示是一組具名參數。",
+          "parameters.properties": "每個參數的型別與說明。",
+          "parameters.required": "必填參數清單。少了必填欄位，Host 端驗證就會直接擋掉。",
+          "prompt_tokens": "160 比第 1 章的 65 多 95，多出來的就是 tools 這份說明書的篇幅。"
+        }
+      }
+    },
+    {
+      "step_id": 3,
+      "from": "llm",
+      "to": "host",
+      "packet_label": "HTTP 200 + tool_calls",
+      "token_usage": { "prompt": 160, "completion": 28 },
+      "messages_snapshot": ["system", "user(1)", "assistant(1, tool_calls)"],
+      "beginner_view": {
+        "title": "第三步：模型交出「工具請示單」",
+        "summary": "HTTP 200，但 content 是 null。模型只回傳 tool_calls：call_read_01，要執行 read_file，arguments 為 {\"path\":\"app.py\"}。finish_reason 是 tool_calls。",
+        "takeaway": "模型沒有回答問題，它在請示工具——執行權仍在 Host 手裡。"
+      },
+      "real_api_view": {
+        "direction": "Server Event / HTTP 200 OK",
+        "payload": {
+          "id": "chatcmpl-Ch2c4H8jK1nP5wS9z",
+          "object": "chat.completion",
+          "created": 1735600100,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [
+                  {
+                    "id": "call_read_01",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"path\":\"app.py\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "tool_calls"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 160,
+            "completion_tokens": 28,
+            "total_tokens": 188
+          }
+        },
+        "annotations": {
+          "content": "重點：這裡是 null。模型沒有寫任何文字，它只交出一張「工具請示單」。",
+          "tool_calls": "模型要求的工具呼叫清單。這是結構化資料，不是自然語言，必須照格式解析。",
+          "tool_calls[0].id": "這次工具呼叫的唯一 ID。Host 執行完之後必須用同一個 ID 回報，否則模型對不上。",
+          "tool_calls[0].type": "呼叫型別，固定是 function。",
+          "tool_calls[0].function.name": "要呼叫哪個工具的名稱，必須跟 tools 裡宣告的名字一致（read_file）。",
+          "tool_calls[0].function.arguments": "重點：這是一段『字串』形式的 JSON，不是物件。Host 必須再 parse 一次才能拿到 path。",
+          "finish_reason": "tool_calls：代表這一輪結束在「請求呼叫工具」，後面還有第 4～7 步等著 Host 執行。"
+        }
+      }
+    },
+    {
+      "step_id": 4,
+      "from": "host",
+      "to": "tool",
+      "packet_label": "Host 執行 read_file",
+      "token_usage": { "prompt": 0, "completion": 0 },
+      "messages_snapshot": ["system", "user(1)", "assistant(1, tool_calls)"],
+      "beginner_view": {
+        "title": "第四步：Host 自己動手",
+        "summary": "Host 解析 arguments 的 JSON 字串，呼叫本機的 read_file('app.py')。這一步完全沒有 HTTP 請求，LLM 處於閒置狀態。",
+        "takeaway": "真正執行的是你的程式，不是模型。"
+      },
+      "real_api_view": {
+        "direction": "Client Event / 本機執行（無 HTTP 請求）",
+        "payload": {
+          "id": "call_read_01",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"app.py\"}"
+          }
+        },
+        "annotations": {
+          "id": "把這張「請示單」的 id 記下來，待會回報結果時要用。",
+          "type": "固定是 function。",
+          "function.name": "要執行的本機函式名稱。Host 會查自己的白名單——模型叫什麼，Host 就找什麼，找不到就拒絕執行。",
+          "function.arguments": "字串形式的 JSON。Host parse 成 { \"path\": \"app.py\" } 之後才會真的去讀檔。"
+        }
+      }
+    },
+    {
+      "step_id": 5,
+      "from": "tool",
+      "to": "host",
+      "packet_label": "回傳 app.py 內容",
+      "token_usage": { "prompt": 0, "completion": 0 },
+      "messages_snapshot": ["system", "user(1)", "assistant(1, tool_calls)"],
+      "beginner_view": {
+        "title": "第五步：檔案內容回來了",
+        "summary": "本機檔案系統回傳 app.py 的兩行程式碼。Host 把它包成 role: tool 的訊息，並標上 tool_call_id: call_read_01。",
+        "takeaway": "結果回來了，但還沒給模型看。"
+      },
+      "real_api_view": {
+        "direction": "Server Event / 本機檔案系統回應（無 HTTP 請求）",
+        "payload": {
+          "role": "tool",
+          "tool_call_id": "call_read_01",
+          "content": "def get_avg(nums):\n    return sum(nums) / len(nums)"
+        },
+        "annotations": {
+          "role": "tool：這則訊息代表「某個工具的執行結果」，會被原封不動送回給模型。",
+          "tool_call_id": "重點：必須與 tool_calls[0].id 完全相同（call_read_01）。對不上，模型就無法把這段結果對應回原本那個請求。",
+          "content": "工具回傳的內容，這裡是 app.py 的兩行程式碼。模型自己永遠看不到你的本機檔案——這 42 個字元是 Host 幫它讀來的。"
+        }
+      }
+    },
+    {
+      "step_id": 6,
+      "from": "host",
+      "to": "llm",
+      "packet_label": "POST 請示單＋結果",
+      "token_usage": { "prompt": 245, "completion": 0 },
+      "messages_snapshot": ["system", "user(1)", "assistant(1, tool_calls)", "tool(1)"],
+      "beginner_view": {
+        "title": "第六步：關鍵一步，把請示單與結果一起送回",
+        "summary": "Host 送出 4 條訊息：assistant(含 tool_calls) + tool(含執行結果)。prompt_tokens 從 160 升到 245。",
+        "takeaway": "tool_call_id 必須完全相符，模型才知道哪段內容對應哪個請求。"
+      },
+      "real_api_view": {
+        "direction": "Client Event / POST /v1/chat/completions",
+        "payload": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "system",
+              "content": "你是一位 Python 除錯助手，可以使用 read_file 工具讀取本機檔案內容。請用繁體中文回答。"
+            },
+            {
+              "role": "user",
+              "content": "執行測試出現 ZeroDivisionError at app.py line 2，幫我查原因。"
+            },
+            {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_read_01",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\":\"app.py\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_read_01",
+              "content": "def get_avg(nums):\n    return sum(nums) / len(nums)"
+            }
+          ],
+          "temperature": 0.2,
+          "stream": false
+        },
+        "annotations": {
+          "messages": "4 條訊息：system、user(1)、assistant(1，含 tool_calls)、tool(1，含執行結果)。這就是 Host 端的「完整記憶」。",
+          "messages[2]": "assistant 這則必須『原封不動』帶回來（含 tool_calls 與 id），模型才知道自己剛剛要求過什麼。",
+          "messages[3]": "tool 訊息：執行結果加上對應的 tool_call_id。這 2 行就是模型終於看得到的檔案內容。",
+          "prompt_tokens": "245 = 160 + 工具請示單 + 檔案內容。第 1 章只是重貼對話，這裡連『程式碼』也一起送進去了。"
+        }
+      }
+    },
+    {
+      "step_id": 7,
+      "from": "llm",
+      "to": "host",
+      "packet_label": "HTTP 200 最終答案",
+      "token_usage": { "prompt": 245, "completion": 80 },
+      "messages_snapshot": [
+        "system",
+        "user(1)",
+        "assistant(1, tool_calls)",
+        "tool(1)",
+        "assistant(2)"
+      ],
+      "beginner_view": {
+        "title": "第七步：這次真的答到點上",
+        "summary": "HTTP 200，模型指出空清單讓 len(nums) 為 0，並說明 test_app.py 的第二個 assert 觸發了例外。",
+        "takeaway": "模型能讀檔，是因為 Host 幫它讀了。"
+      },
+      "real_api_view": {
+        "direction": "Server Event / HTTP 200 OK",
+        "payload": {
+          "id": "chatcmpl-Ch2d9L3qR6tV2xY7m",
+          "object": "chat.completion",
+          "created": 1735600180,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "原因找到了。app.py 的第 2 行是 `return sum(nums) / len(nums)`，分母 `len(nums)` 在 `nums` 為空清單時等於 0，因此拋出 ZeroDivisionError。\n\n對應到測試：`assert get_avg([]) == 0` 正是第二個 assert，所以錯誤指向 app.py line 2。\n\n修正方式：\n```python\ndef get_avg(nums):\n    if not nums:\n        return 0\n    return sum(nums) / len(nums)\n```"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 245,
+            "completion_tokens": 80,
+            "total_tokens": 325
+          }
+        },
+        "annotations": {
+          "content": "模型終於給出有根據的答案：空清單讓 len(nums) 為 0，第二個 assert 因此拋出例外，並附上 if not nums: return 0 的修法。",
+          "finish_reason": "stop：正常說完，沒有再要求工具。整個流程回到終點，Host 的迴圈可以結束。",
+          "usage": "同一場對話的 prompt 是 245，比第 1 章的 185 多 60——多出來的是工具往返的上下文（請示單 + 檔案內容）。"
+        }
+      }
+    }
+  ]
+}

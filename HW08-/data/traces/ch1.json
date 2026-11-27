@@ -1,0 +1,239 @@
+{
+  "chapter_id": "ch1",
+  "title": "失憶的問答機",
+  "active_nodes": ["user", "host", "llm"],
+  "context_limit": 512,
+  "steps": [
+    {
+      "step_id": 1,
+      "from": "user",
+      "to": "host",
+      "packet_label": "貼上錯誤訊息",
+      "token_usage": { "prompt": 0, "completion": 0 },
+      "messages_snapshot": [],
+      "beginner_view": {
+        "title": "第一步：只有一句錯誤訊息",
+        "summary": "使用者把 ZeroDivisionError 貼給你的程式，還沒有附上任何程式碼。此刻 Host 端只握有一則待處理的 user 訊息，還沒有送出任何 HTTP 請求。",
+        "takeaway": "先看見現況：模型此刻什麼都還沒收到。"
+      },
+      "real_api_view": {
+        "direction": "Client Event / 本機事件（尚未送出 HTTP 請求）",
+        "payload": {
+          "role": "user",
+          "content": "程式報 ZeroDivisionError，幫我修。"
+        },
+        "annotations": {
+          "role": "這則訊息的身分。OpenAI Chat Completions 共有四種：system（規則）、user（你）、assistant（模型）、tool（工具結果）。",
+          "content": "訊息本文。就 API 而言這只是純文字——沒有檔案、沒有變數、沒有任何你電腦上的資訊。"
+        }
+      }
+    },
+    {
+      "step_id": 2,
+      "from": "host",
+      "to": "llm",
+      "packet_label": "POST /v1/chat/completions",
+      "token_usage": { "prompt": 65, "completion": 0 },
+      "messages_snapshot": ["system", "user(1)"],
+      "beginner_view": {
+        "title": "第二次：把「記憶」送出去",
+        "summary": "Host 把 system 與 user 組成長度 2 的 messages 陣列，POST 到 /v1/chat/completions。prompt_tokens = 65，這就是這次呼叫的全部上下文。",
+        "takeaway": "API 是無狀態的：這 2 條就是模型能看到的全部。"
+      },
+      "real_api_view": {
+        "direction": "Client Event / POST /v1/chat/completions",
+        "payload": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "system",
+              "content": "你是一位 Python 除錯助手。請用繁體中文回答，程式碼用 python 區塊標示。"
+            },
+            {
+              "role": "user",
+              "content": "程式報 ZeroDivisionError，幫我修。"
+            }
+          ],
+          "temperature": 0.2,
+          "stream": false
+        },
+        "annotations": {
+          "model": "要使用的模型名稱。換模型不會改變 stateless 特性，記憶一樣由你的 Host 保存。",
+          "messages": "整段對話歷史。這一次請求裡的每一則訊息，就是模型能看到的「全部記憶」。",
+          "messages[0]": "第 1 條：system。放人設、規則與輸出格式要求，每一輪都會重貼。",
+          "messages[1]": "第 2 條：user(1)。第一輪問題。此刻只有這 2 條，所以模型手上沒有你的程式碼。",
+          "role": "誰說的。system / user / assistant / tool 四選一。",
+          "content": "該角色說的內容。",
+          "temperature": "隨機性。0 最穩定、2 最發散。除錯情境通常設 0～0.3。",
+          "stream": "是否串流回應。false 是一次回傳完整 JSON；本書為了看清楚 wire format 一律設 false。"
+        }
+      }
+    },
+    {
+      "step_id": 3,
+      "from": "llm",
+      "to": "host",
+      "packet_label": "HTTP 200 回應",
+      "token_usage": { "prompt": 65, "completion": 55 },
+      "messages_snapshot": ["system", "user(1)", "assistant(1)"],
+      "beginner_view": {
+        "title": "第三次：只能靠猜的回答",
+        "summary": "HTTP 200 回來一則 assistant 訊息。它猜是除以 0，但看不到你的檔案，猜不到 len(nums) 可能為 0。",
+        "takeaway": "看不到檔案就猜——這是沒有上下文的典型答案。"
+      },
+      "real_api_view": {
+        "direction": "Server Event / HTTP 200 OK",
+        "payload": {
+          "id": "chatcmpl-Ch1a9F3kQ2mR7xT1b",
+          "object": "chat.completion",
+          "created": 1735600000,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "ZeroDivisionError 代表除以了 0。請確認你的程式是否把某個值當成除數，或先檢查除數是否可能為 0。例如可以先加上 `if len(nums) == 0: return 0` 之類的防禦，再重新執行測試。"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 65,
+            "completion_tokens": 55,
+            "total_tokens": 120
+          }
+        },
+        "annotations": {
+          "id": "本次回應的唯一代碼（chatcmpl- 前綴）。除錯時把它連同錯誤訊息一起給客服最有用。",
+          "object": "物件型別。chat.completion 代表這是一則聊天回應。",
+          "created": "伺服器產生的 Unix 時間戳（秒）。",
+          "model": "實際產生這個回應的模型。",
+          "choices": "候選答案陣列。n > 1 時會有多組，本書一律 n = 1。",
+          "index": "這組候選在 choices 陣列中的索引。",
+          "message": "模型實際回傳的訊息物件。",
+          "role": "回應一律是 assistant。",
+          "content": "模型生成的文字。注意：它猜的防禦寫成 len(nums) == 0，而你的程式碼其實是除以 len(nums)。",
+          "finish_reason": "結束原因。stop 代表自然說完；tool_calls 代表它要求呼叫工具（Ch 2 會出現）。",
+          "usage": "本次呼叫的 token 用量帳單。",
+          "prompt_tokens": "你送進去的 token 數。下一輪會更高，因為要重貼歷史。",
+          "completion_tokens": "模型生出來的 token 數。",
+          "total_tokens": "prompt + completion 的總和。"
+        }
+      }
+    },
+    {
+      "step_id": 4,
+      "from": "user",
+      "to": "host",
+      "packet_label": "手動貼上 app.py",
+      "token_usage": { "prompt": 0, "completion": 0 },
+      "messages_snapshot": ["system", "user(1)", "assistant(1)", "user(2)"],
+      "beginner_view": {
+        "title": "第四次：使用者貼上程式碼",
+        "summary": "使用者手動把 app.py 的兩行程式貼上來。Host 端現在有 4 條訊息，但還沒有送出——這一刻的記憶只存在你的程式裡。",
+        "takeaway": "「貼程式碼」這個動作，決定了模型能不能答對。"
+      },
+      "real_api_view": {
+        "direction": "Client Event / 本機事件（尚未送出 HTTP 請求）",
+        "payload": {
+          "role": "user",
+          "content": "這是程式碼：\n```python\ndef get_avg(nums):\n    return sum(nums) / len(nums)\n```"
+        },
+        "annotations": {
+          "role": "第 3 條訊息（user(2)）才會被組進下一個 POST；在這之前它只是 Host 記憶體裡的一條字串。",
+          "content": "使用者的第二輪內容。模型看不到你的檔案系統——它只認得你貼進來的字串。"
+        }
+      }
+    },
+    {
+      "step_id": 5,
+      "from": "host",
+      "to": "llm",
+      "packet_label": "重貼 4 條訊息",
+      "token_usage": { "prompt": 185, "completion": 0 },
+      "messages_snapshot": ["system", "user(1)", "assistant(1)", "user(2)"],
+      "beginner_view": {
+        "title": "第五次：關鍵一步，重貼整段歷史",
+        "summary": "Host 送出 4 條訊息，包含上一輪 assistant 那段（其實猜得不完全對）回答。prompt_tokens 從 65 膨脹到 185。",
+        "takeaway": "記憶不在模型，在你的 messages 陣列裡；每輪都要重付一次。"
+      },
+      "real_api_view": {
+        "direction": "Client Event / POST /v1/chat/completions",
+        "payload": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "system",
+              "content": "你是一位 Python 除錯助手。請用繁體中文回答，程式碼用 python 區塊標示。"
+            },
+            {
+              "role": "user",
+              "content": "程式報 ZeroDivisionError，幫我修。"
+            },
+            {
+              "role": "assistant",
+              "content": "ZeroDivisionError 代表除以了 0。請確認你的程式是否把某個值當成除數，或先檢查除數是否可能為 0。例如可以先加上 `if len(nums) == 0: return 0` 之類的防禦，再重新執行測試。"
+            },
+            {
+              "role": "user",
+              "content": "這是程式碼：\n```python\ndef get_avg(nums):\n    return sum(nums) / len(nums)\n```"
+            }
+          ],
+          "temperature": 0.2,
+          "stream": false
+        },
+        "annotations": {
+          "messages": "關鍵：這裡有 4 條訊息。Host 把 system、user(1)、assistant(1)、user(2) 全部重新貼了一次——這就是「記憶」的真正儲存位置。",
+          "messages[0]": "第 1 條：system（固定規則）。",
+          "messages[1]": "第 2 條：user(1) 第一輪問題。",
+          "messages[2]": "第 3 條：assistant(1) 上一輪的回答——即使答得不准也照樣重貼，模型才知道自己說過什麼。",
+          "messages[3]": "第 4 條：user(2) 這一輪新貼的程式碼。這 2 行就是模型終於能看懂的東西。",
+          "prompt_tokens": "185 = 65 + 重貼歷史 + 程式碼。記憶越長，這個數字越大，成本也跟著上去。"
+        }
+      }
+    },
+    {
+      "step_id": 6,
+      "from": "llm",
+      "to": "host",
+      "packet_label": "HTTP 200 精準修正",
+      "token_usage": { "prompt": 185, "completion": 70 },
+      "messages_snapshot": ["system", "user(1)", "assistant(1)", "user(2)", "assistant(2)"],
+      "beginner_view": {
+        "title": "第六次：這次答對了",
+        "summary": "HTTP 200，模型看到程式碼，指出空清單時 len(nums) 為 0，並給出 if not nums: return 0 的修法。",
+        "takeaway": "差別只有一個：這次它看得到你的程式碼。"
+      },
+      "real_api_view": {
+        "direction": "Server Event / HTTP 200 OK",
+        "payload": {
+          "id": "chatcmpl-Ch1b7Y5nE8vC3zD6g",
+          "object": "chat.completion",
+          "created": 1735600060,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "找到原因了：`return sum(nums) / len(nums)` 當 `nums` 是空清單時，`len(nums)` 會是 0，因此拋出 ZeroDivisionError。\n\n修正方式（先擋掉空清單）：\n```python\ndef get_avg(nums):\n    if not nums:\n        return 0\n    return sum(nums) / len(nums)\n```"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 185,
+            "completion_tokens": 70,
+            "total_tokens": 255
+          }
+        },
+        "annotations": {
+          "content": "模型終於給出有根據的答案：`if not nums: return 0`。注意它這次講的是 `nums` 為空，而不是上一輪猜的 `len(nums) == 0`——差別在於它終於看得到程式碼了。",
+          "finish_reason": "stop：自然說完，沒有再要求任何工具。",
+          "usage": "同一場對話的 prompt_tokens 是 185（比第 2 步的 65 多 120）。那 120 個 token 買到的不是新資訊，而是重貼舊對話的錢。"
+        }
+      }
+    }
+  ]
+}
