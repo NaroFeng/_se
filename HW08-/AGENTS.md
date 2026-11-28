@@ -26,7 +26,7 @@ Chapter files export an ordered `blocks` array. Supported semantic block types:
 - `h2`, `h3`: Section headings (auto-linked to in-chapter outline).
 - `p`: Rich paragraph (supports inline `` `code` `` and `**bold**` safely parsed without raw HTML injection).
 - `ul` / `ol`: Bulleted or numbered lists.
-- `code`: Syntax-highlighted code block with `lang` label (e.g., `python`, `json`, `http`) and optional `caption`.
+- `code`: Syntax-highlighted code block with `lang` label (e.g., `python`, `json`, `http`) and optional `caption`. Every code block MUST offer a lightweight 「複製程式碼」 button (same clipboard helper as the terms search button), so readers can copy a runnable script in one click.
 - `table`: Clean scrollable comparison table (`headers`, `rows`).
 - `callout`: Highlighted box with `variant` (`"concept"` | `"pitfall"` | `"rule"`), `title`, and body text.
 - `debugger`: Embeds an interactive Step Debugger instance by `debuggerId` right inside the reading flow.
@@ -93,3 +93,19 @@ Rules:
   - `restoreScroll: true` — **page (re)load only**: restore the saved reading position for that chapter. The saved ratio MUST be read BEFORE the progress bar recomputes, otherwise the freshly computed `scrollY = 0` overwrites the stored progress and the position is lost.
   - `restoreScroll: false` — **user-initiated switch** (TOC entry, 上一章 / 下一章 card, or clicking the chapter already open): close the TOC drawer and release any scroll lock → render the chapter → force `window.scrollTo({ top: 0, left: 0, behavior: "instant" })` → reset every internal scroll container (`scrollTop`/`scrollLeft = 0`) → immediately zero the reading progress bar and the stored reading progress.
 - Remove obsolete Phase 1 files cleanly (no dead code left in repo) and update `_DEV_PROGRESS.md` with verification results.
+
+## 5. Offline QR Code & PWA Install Guide (`js/qrcode.js`, `js/pwa_install.js`)
+
+### 5.1 Pure Offline QR Encoder (`js/qrcode.js`)
+- MUST be a self-contained ISO/IEC 18004 **Byte Mode** encoder: GF(256) arithmetic, Reed-Solomon error correction, automatic Version selection, block splitting + interleaving, finder/separator/timing/alignment patterns, data placement, 8 mask patterns with penalty scoring, and BCH format information.
+- **Zero external dependencies and zero network calls** — calling any third-party QR API or loading a remote image is forbidden; the SVG is generated entirely in the browser.
+- API: `renderQrSvg(text, { size, margin })` → `<svg>` element with dark `#1c1e21` modules on a pure `#ffffff` quiet zone.
+- Verification requirement: the generated QR MUST decode back to the exact target string (e.g. via OpenCV `QRCodeDetector` on a screenshot of the rendered SVG).
+
+### 5.2 Floating Install Guide (`js/pwa_install.js`)
+- **Auto-hide inside an installed PWA**: if `matchMedia("(display-mode: standalone)").matches || navigator.standalone === true`, render NOTHING at all (no trigger, no modal).
+- **Non-PWA trigger**: a compact, unobtrusive floating pill at the bottom-right that never overlaps the chapter footer and never causes horizontal overflow at 375px.
+- **Install URL** MUST be built as `location.origin + location.pathname + "?install=1"` so GitHub Pages sub-path deployments work unchanged.
+- **`?install=1` entry**: auto-open the bottom-sheet install confirmation, then remove the parameter via `history.replaceState` and remember the dismissal in `sessionStorage` so a reload does not nag again. Closing the *desktop* modal must NOT suppress the mobile sheet.
+- The sheet must offer: a one-tap system install button when `beforeinstallprompt` was captured (Android), a two-step 分享 → 加入主畫面 guide on iOS Safari, a menu hint elsewhere, and a collapsible QR toggle for sharing with others.
+- MUST NOT introduce any external request, CDN, or framework.

@@ -473,6 +473,50 @@ button {
 .code-caption {
   font-size: 12px;
   color: #a9b1bb;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 程式碼複製按鈕 */
+
+.code-copy {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #c8d2e0;
+  background: #2a2f38;
+  border: 1px solid #3a404b;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.code-copy:hover {
+  background: #333944;
+  color: #ffffff;
+  border-color: #4a515e;
+}
+
+.code-copy.is-copied {
+  background: #1f6f43;
+  border-color: #2b8f57;
+  color: #d6ffe8;
+}
+
+.code-copy.is-failed {
+  background: #7a2b2b;
+  border-color: #a03a3a;
+  color: #ffe0e0;
+}
+
+.code-copy:focus-visible {
+  outline: 2px solid #7fb2ff;
+  outline-offset: 2px;
 }
 
 .code-pre {
@@ -1616,6 +1660,231 @@ button {
   line-height: 1.75;
   overflow-x: auto;
   white-space: pre;
+}
+
+/* ---------------- 非 PWA 浮動安裝引導 ---------------- */
+
+body.pwa-modal-open {
+  overflow: hidden;
+}
+
+.pwa-fab {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 700;
+  color: #2b3242;
+  background: rgba(252, 252, 250, 0.94);
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  padding: 8px 13px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(28, 30, 33, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pwa-fab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(28, 30, 33, 0.22);
+}
+
+.pwa-fab[hidden] {
+  display: none !important;
+}
+
+.pwa-fab-icon {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.pwa-fab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pwa-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.pwa-modal[hidden] {
+  display: none !important;
+}
+
+.pwa-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(28, 30, 33, 0.42);
+  animation: fade-in 0.16s ease;
+}
+
+.pwa-modal-panel {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 18px 18px 0 0;
+  padding: 18px 18px 22px;
+  box-shadow: 0 -16px 44px rgba(28, 30, 33, 0.22);
+  animation: sheet-up 0.22s ease;
+}
+
+.pwa-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--ink-mute);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+}
+
+.pwa-modal-close:hover {
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+
+.pwa-title {
+  font-size: 16px;
+  padding-right: 34px;
+}
+
+.pwa-desc {
+  font-size: 13px;
+  color: var(--ink-mute);
+  line-height: 1.7;
+  margin-top: 5px;
+}
+
+.pwa-qr {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 10px;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  line-height: 0;
+}
+
+.pwa-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 208px;
+}
+
+.pwa-url {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  word-break: break-all;
+  text-align: center;
+}
+
+.pwa-install-btn {
+  display: block;
+  width: 100%;
+  margin: 14px 0 4px;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #2563eb, #7c4dff);
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  cursor: pointer;
+  min-height: 46px;
+}
+
+.pwa-install-btn:hover {
+  filter: brightness(1.06);
+}
+
+.pwa-install-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pwa-ios-note {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.pwa-details {
+  margin-top: 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  padding: 9px 12px;
+}
+
+.pwa-details summary {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pwa-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.pwa-details summary::before {
+  content: "▸ ";
+  color: var(--accent);
+}
+
+.pwa-details[open] summary::before {
+  content: "▾ ";
+}
+
+.pwa-steps {
+  margin: 8px 0 2px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pwa-steps li {
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.7;
 }
 
 /* ---------------- 頁尾 ---------------- */

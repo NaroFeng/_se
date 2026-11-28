@@ -13,6 +13,7 @@ import { BOOK, CHAPTERS, getChapter, neighbors } from "../data/book_index.js";
 import { VIRTUAL_FILES } from "../data/files.js";
 import { createStepDebugger } from "./debugger.js";
 import { highlightCode } from "./highlight.js";
+import { initPwaInstaller } from "./pwa_install.js";
 
 const LS_CHAPTER = "last_chapter_id";
 const LS_MODE = "inspector_mode";
@@ -120,12 +121,17 @@ function renderCodeBlock(block) {
   const wrap = h("figure", "code-block");
   const source = Array.isArray(block.lines) ? block.lines.join("\n") : block.code || "";
 
-  if (block.lang || block.caption) {
-    const head = h("div", "code-head");
-    if (block.lang) head.append(h("span", "code-lang", block.lang));
-    if (block.caption) head.append(h("span", "code-caption", block.caption));
-    wrap.append(head);
-  }
+  const head = h("div", "code-head");
+  if (block.lang) head.append(h("span", "code-lang", block.lang));
+  if (block.caption) head.append(h("span", "code-caption", block.caption));
+
+  const copyBtn = h("button", "code-copy", "複製程式碼");
+  copyBtn.type = "button";
+  copyBtn.setAttribute("aria-label", "複製這段程式碼到剪貼簿");
+  copyBtn.addEventListener("click", () => copyCodeSource(source, copyBtn));
+  head.append(copyBtn);
+
+  wrap.append(head);
 
   const pre = h("pre", "code-pre");
   const code = h("code", null);
@@ -244,6 +250,19 @@ function copySearchQuery(query, button) {
     if (button._copyTimer) clearTimeout(button._copyTimer);
     button._copyTimer = setTimeout(() => {
       button.textContent = button.dataset.originalLabel;
+      button.classList.remove("is-copied", "is-failed");
+    }, 1600);
+  });
+}
+
+/** 程式碼區塊的「複製程式碼」按鈕。 */
+function copyCodeSource(source, button) {
+  copyToClipboard(source).then((ok) => {
+    button.textContent = ok ? "已複製 ✓" : "複製失敗";
+    button.classList.add(ok ? "is-copied" : "is-failed");
+    if (button._copyTimer) clearTimeout(button._copyTimer);
+    button._copyTimer = setTimeout(() => {
+      button.textContent = "複製程式碼";
       button.classList.remove("is-copied", "is-failed");
     }, 1600);
   });
@@ -738,6 +757,13 @@ function boot() {
   // 無論快取中的 DOM 狀態如何，初始化時一律先關閉所有抽屜，
   // 避免 F5 刷新後抽屜殘留在畫面上而無法收起。
   closeDrawers();
+
+  // 非 PWA 模式才顯示浮動安裝引導（已安裝為 standalone PWA 時完全不渲染）
+  try {
+    initPwaInstaller();
+  } catch (err) {
+    /* 安裝引導失敗不影響主要功能 */
+  }
 
   buildToc();
   buildFileTabs();

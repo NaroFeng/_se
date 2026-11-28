@@ -1,7 +1,7 @@
 /* Service Worker — 純靜態離線快取
  *
- * v4：Network-First 策略（修正 F5 刷新時舊版 CSS/JS 混用造成的抽屜異常）
- *      並新增 ch3.js / ch4.js 進預快取清單。
+ * v6：新增 ch7.js / appendix.js / qrcode.js / pwa_install.js 進預快取清單。
+ *      沿用 v4 起的 Network-First 策略（修正 F5 刷新時舊版 CSS/JS 混用造成的抽屜異常）。
  *
  * 檔案異動時，務必同步更新 PRECACHE_ASSETS 並提升 CACHE_NAME 版本號，
  * activate 階段會清除所有舊版本快取（含 v1 / v2 / v3）。
@@ -9,7 +9,7 @@
  * 所有路徑皆使用 ./ 相對路徑，確保 GitHub Pages 子路徑部署可用。
  */
 
-const CACHE_NAME = "llm-agent-book-v4";
+const CACHE_NAME = "llm-agent-book-v6";
 
 const PRECACHE_ASSETS = [
   "./",
@@ -19,6 +19,8 @@ const PRECACHE_ASSETS = [
   "./js/book.js",
   "./js/debugger.js",
   "./js/highlight.js",
+  "./js/qrcode.js",
+  "./js/pwa_install.js",
   "./js/json_view.js",
   "./data/book_index.js",
   "./data/files.js",
@@ -26,6 +28,10 @@ const PRECACHE_ASSETS = [
   "./data/chapters/ch2.js",
   "./data/chapters/ch3.js",
   "./data/chapters/ch4.js",
+  "./data/chapters/ch5.js",
+  "./data/chapters/ch6.js",
+  "./data/chapters/ch7.js",
+  "./data/chapters/appendix.js",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
 ];
