@@ -1,0 +1,132 @@
+/* ============================================================
+   deck-mode.css — 「簡報逐頁模式」外掛樣式（自給自足）
+   所有選擇器一律以 .dm- 為前綴，不覆寫既有 showcase 樣式。
+   ============================================================ */
+
+/* ---------- 工具列 .dm-bar ---------- */
+.dm-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin: 0 0 20px; padding: 8px 12px;
+  border: 1px solid #d8dee9; border-radius: 12px; background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .06);
+}
+.dm-seg {
+  display: inline-flex; gap: 4px; padding: 3px;
+  border-radius: 10px; background: #eef2f7;
+}
+.dm-seg-btn {
+  appearance: none; border: 0; cursor: pointer; font: inherit; font-size: .95rem;
+  font-weight: 600; padding: 8px 16px; border-radius: 8px; color: #475569;
+  background: transparent; transition: background .18s ease, color .18s ease;
+}
+.dm-seg-btn:hover { color: #0f172a; }
+.dm-seg-btn.is-active { background: #1d4ed8; color: #fff; box-shadow: 0 2px 6px rgba(29, 78, 216, .28); }
+.dm-seg-btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.dm-hint { font-size: .8rem; color: #64748b; letter-spacing: .02em; white-space: nowrap; }
+.dm-hidden { display: none !important; }
+
+/* ---------- 舞台 .dm-stage（淡入動畫以 transition 實作，無 keyframes） ---------- */
+.dm-stage {
+  padding: 28px 32px 26px; border: 1px solid #e2e8f0; border-radius: 18px;
+  background: #fff; color: #0f172a; box-shadow: 0 18px 44px rgba(15, 23, 42, .10);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .24s ease, transform .24s ease;
+}
+.dm-stage.dm-on { opacity: 1; transform: none; }
+.dm-progress { height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.dm-progress-fill {
+  display: block; width: 0; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #7c3aed); transition: width .25s ease;
+}
+.dm-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin: 14px 0 18px;
+}
+.dm-count { font-size: 1rem; font-weight: 700; letter-spacing: .08em; color: #1e293b; }
+.dm-count-total { color: #94a3b8; }
+.dm-caps { display: flex; flex-wrap: wrap; gap: 6px; }
+.dm-cap {
+  min-width: 40px; height: 30px; padding: 0 8px; border: 1px solid #cbd5e1;
+  border-radius: 999px; background: #f8fafc; color: #475569;
+  font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer;
+}
+.dm-cap:hover { border-color: #94a3b8; color: #0f172a; }
+.dm-cap.is-active { background: #0f172a; border-color: #0f172a; color: #fff; }
+
+/* ---------- 主體：桌機雙欄（1.35fr / 1fr） ---------- */
+.dm-body {
+  display: grid; grid-template-columns: 1.35fr 1fr; gap: 26px; align-items: start;
+}
+.dm-badge {
+  display: inline-block; padding: 4px 12px; border-radius: 999px;
+  background: #eef2ff; color: #3730a3; font-size: .78rem; font-weight: 700; letter-spacing: .06em;
+}
+.dm-title {
+  margin: 12px 0 8px; font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+  line-height: 1.2; font-weight: 800; color: #0f172a;
+}
+.dm-position { margin: 0 0 18px; font-size: 1.05rem; line-height: 1.7; color: #334155; }
+.dm-highlights { margin: 0; padding-left: 1.15em; display: grid; gap: 10px; }
+.dm-highlights li { font-size: .98rem; line-height: 1.75; color: #334155; }
+.dm-highlights strong { color: #0f172a; }
+.dm-highlights code {
+  padding: 1px 5px; border: 1px solid #e2e8f0; border-radius: 5px;
+  background: #f1f5f9; color: #b45309; font-size: .88em;
+}
+.dm-metrics { display: grid; gap: 10px; }
+.dm-metric {
+  padding: 10px 14px; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb;
+  border-radius: 10px; background: #f8fafc;
+}
+.dm-metric-v { font-size: 1.15rem; font-weight: 800; color: #0f172a; }
+.dm-metric-k { margin-top: 2px; font-size: .82rem; color: #64748b; }
+.dm-tech { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.dm-tech-tag {
+  padding: 5px 12px; border: 1px solid #e2e8f0; border-radius: 999px;
+  background: #f1f5f9; color: #334155; font-size: .82rem; font-weight: 600;
+}
+
+/* ---------- 底部：連結 + 換頁 ---------- */
+.dm-foot {
+  margin-top: 24px; padding-top: 18px; border-top: 1px solid #e2e8f0;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+}
+.dm-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.dm-link {
+  display: inline-flex; align-items: center; padding: 9px 16px;
+  border: 1px solid #cbd5e1; border-radius: 10px; background: #fff;
+  color: #1e293b; font-size: .9rem; font-weight: 600; text-decoration: none;
+}
+.dm-link:hover { border-color: #2563eb; color: #1d4ed8; }
+.dm-link.is-primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.dm-link.is-primary:hover { background: #1e40af; color: #fff; }
+.dm-nav { display: flex; gap: 10px; }
+.dm-nav-btn {
+  padding: 9px 16px; border: 1px solid #0f172a; border-radius: 10px;
+  background: #0f172a; color: #fff; font: inherit; font-size: .9rem;
+  font-weight: 700; cursor: pointer;
+}
+.dm-nav-btn.ghost { background: #fff; color: #0f172a; }
+.dm-nav-btn:hover { opacity: .88; }
+
+/* ---------- 響應式 ---------- */
+@media (max-width: 859px) {
+  .dm-stage { padding: 20px 18px; border-radius: 14px; }
+  .dm-body { grid-template-columns: 1fr; gap: 18px; }
+  .dm-foot { flex-direction: column; align-items: stretch; }
+  .dm-nav { justify-content: space-between; }
+  .dm-nav-btn { flex: 1; }
+}
+@media (max-width: 375px) {
+  .dm-bar { padding: 8px; }
+  .dm-seg-btn { padding: 7px 10px; font-size: .84rem; }
+  .dm-hint { width: 100%; text-align: right; }
+  .dm-stage { padding: 16px 13px; }
+  .dm-title { font-size: 1.4rem; }
+  .dm-cap { min-width: 34px; height: 27px; font-size: .74rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-stage { transition: none !important; transform: none !important; }
+  .dm-progress-fill, .dm-seg-btn, .dm-cap { transition: none !important; }
+}
