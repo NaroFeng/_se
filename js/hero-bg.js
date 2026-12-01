@@ -12,9 +12,13 @@
   /* 色彩：青綠 / 鈷藍 / 靛紫（淺色背景專用、低飽和） */
   var PALETTE = ['13,148,136', '37,99,235', '124,58,237'];
   var NODE_DESKTOP = 38, NODE_MOBILE = 18;
-  var LINK_DISTANCE = 148, MOUSE_RADIUS = 130;
-  var ALPHA_MIN = 0.22, ALPHA_MAX = 0.38, LINK_ALPHA = 0.16;
-  var PULL_MAX = 3.2, DRIFT = 5;
+  /* 節點透明度 0.50~0.78、半徑 2.4~4.2px、牽引 9px、受牽引 +1px */
+  var ALPHA_MIN = 0.50, ALPHA_MAX = 0.78, NODE_R_MIN = 2.4, NODE_R_MAX = 4.2;
+  var PULL_MAX = 9, DRIFT = 5, HOT_GROW = 1.0;
+  /* 連線 135px/0.32/1.15px、滑鼠端 180px/0.58/1.5px、光暈 28px/0.14 */
+  var LINK_DISTANCE = 135, LINK_ALPHA = 0.32, LINK_WIDTH = 1.15;
+  var MOUSE_RADIUS = 180, MOUSE_LINK_ALPHA = 0.58, MOUSE_LINK_WIDTH = 1.5;
+  var GLOW_RADIUS = 28, GLOW_ALPHA = 0.14, GLOW_COLOR = '13,148,136';
 
   var mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   var mqSmall = window.matchMedia('(max-width: 640px)');
@@ -30,7 +34,7 @@
   if (!ctx) { return; }
 
   var nodes = [], width = 1, height = 1, ratio = 1;
-  var pointer = { x: 0, y: 0, on: false };
+  var pointer = { x: 0, y: 0, on: false }, glowA = 0;
   var rafId = 0, running = false;
 
   function buildNodes() {
@@ -39,9 +43,10 @@
     for (var i = 0; i < total; i++) {
       nodes.push({
         x: Math.random() * width, y: Math.random() * height,
-        r: 1.4 + Math.random() * 2, c: PALETTE[i % PALETTE.length],
+        r: NODE_R_MIN + Math.random() * (NODE_R_MAX - NODE_R_MIN),
+        c: PALETTE[i % PALETTE.length],
         a: ALPHA_MIN + Math.random() * (ALPHA_MAX - ALPHA_MIN),
-        ph: Math.random() * Math.PI * 2, dx: 0, dy: 0, mx: 0, my: 0
+        ph: Math.random() * Math.PI * 2, dx: 0, dy: 0, mx: 0, my: 0, hot: 0
       });
     }
   }
@@ -59,26 +64,34 @@
 
   function draw(time) {
     var t = reduced ? 0 : (time || 0) / 1000;
-    var i, j, a, b, n, dx, dy, d, nx, ny, al;
+    var i, j, a, b, n, dx, dy, d, nx, ny, al, r, aa;
     ctx.clearRect(0, 0, width, height);
 
-    /* 節點微幅漂移 + 滑鼠極輕微位移 */
+    /* 滑鼠處柔和光暈（離開 .hero 後淡出消散） */
+    glowA += (((pointer.on && !reduced) ? GLOW_ALPHA : 0) - glowA) * (reduced ? 1 : 0.18);
+    if (glowA > 0) {
+      var gr = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, GLOW_RADIUS);
+      gr.addColorStop(0, 'rgba(' + GLOW_COLOR + ',' + glowA.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + GLOW_COLOR + ',0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, GLOW_RADIUS, 0, Math.PI * 2); ctx.fill();
+    }
+
+    /* 節點微幅漂移 + 滑鼠牽引位移 */
     for (i = 0; i < nodes.length; i++) {
       n = nodes[i];
       n.dx = Math.cos(t * 0.26 + n.ph) * DRIFT;
       n.dy = Math.sin(t * 0.21 + n.ph * 1.4) * DRIFT;
-      n.mx = 0; n.my = 0;
+      n.mx = 0; n.my = 0; n.hot = 0;
       if (pointer.on && !reduced) {
         dx = pointer.x - (n.x + n.dx); dy = pointer.y - (n.y + n.dy);
         d = Math.sqrt(dx * dx + dy * dy);
         if (d < MOUSE_RADIUS) {
-          al = (1 - d / MOUSE_RADIUS) * PULL_MAX;
+          n.hot = 1 - d / MOUSE_RADIUS; al = n.hot * PULL_MAX;
           n.mx = (dx / (d || 1)) * al; n.my = (dy / (d || 1)) * al;
         }
       }
     }
 
-    /* 節點彼此之間的柔和連線（透明度上限 0.16） */
+    /* 節點彼此之間的柔和連線（透明度上限 0.32、線寬 1.15） */
     for (i = 0; i < nodes.length; i++) {
       for (j = i + 1; j < nodes.length; j++) {
         a = nodes[i]; b = nodes[j];
@@ -88,7 +101,7 @@
         if (d < LINK_DISTANCE) {
           al = (1 - d / LINK_DISTANCE) * LINK_ALPHA;
           ctx.strokeStyle = 'rgba(' + a.c + ',' + al.toFixed(3) + ')';
-          ctx.lineWidth = 1; ctx.beginPath();
+          ctx.lineWidth = LINK_WIDTH; ctx.beginPath();
           ctx.moveTo(a.x + a.dx + a.mx, a.y + a.dy + a.my);
           ctx.lineTo(b.x + b.dx + b.mx, b.y + b.dy + b.my);
           ctx.stroke();
@@ -96,25 +109,26 @@
       }
     }
 
-    /* 滑鼠附近的柔和連線 */
+    /* 滑鼠附近的加強連線（透明度上限 0.58、線寬 1.5） */
     if (pointer.on && !reduced) {
       for (i = 0; i < nodes.length; i++) {
         n = nodes[i]; nx = n.x + n.dx + n.mx; ny = n.y + n.dy + n.my;
         dx = pointer.x - nx; dy = pointer.y - ny; d = Math.sqrt(dx * dx + dy * dy);
         if (d < MOUSE_RADIUS) {
-          al = (1 - d / MOUSE_RADIUS) * LINK_ALPHA;
+          al = (1 - d / MOUSE_RADIUS) * MOUSE_LINK_ALPHA;
           ctx.strokeStyle = 'rgba(' + n.c + ',' + al.toFixed(3) + ')';
-          ctx.lineWidth = 1; ctx.beginPath();
+          ctx.lineWidth = MOUSE_LINK_WIDTH; ctx.beginPath();
           ctx.moveTo(nx, ny); ctx.lineTo(pointer.x, pointer.y); ctx.stroke();
         }
       }
     }
 
-    /* 節點本體 */
+    /* 節點本體：受滑鼠牽引者半徑 +1px 且更亮 */
     for (i = 0; i < nodes.length; i++) {
       n = nodes[i]; nx = n.x + n.dx + n.mx; ny = n.y + n.dy + n.my;
-      ctx.beginPath(); ctx.arc(nx, ny, n.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(' + n.c + ',' + n.a.toFixed(3) + ')';
+      r = n.r + n.hot * HOT_GROW; aa = Math.min(1, n.a + n.hot * 0.22);
+      ctx.beginPath(); ctx.arc(nx, ny, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(' + n.c + ',' + aa.toFixed(3) + ')';
       ctx.fill();
     }
   }
