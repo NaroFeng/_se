@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>現代軟體工程 · 期末成果展示 | 金門大學 資訊工程系</title>
-<meta name="description" content="金門大學資訊工程系 115 學年上學期「現代軟體工程」期末成果展示：7 個核心專案，涵蓋全端雲端、微服務、測試金字塔與 CLI 套件。">
+<meta name="description" content="金門大學資訊工程系 115 學年上學期「現代軟體工程」期末成果展示：9 個專案，涵蓋全端雲端、微服務、測試金字塔與 CLI 套件。">
 <meta name="author" content="馮至豪">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="showcase.css">
@@ -23,7 +23,6 @@
     </a>
     <nav aria-label="主要導覽">
       <ul class="nav-links">
-        <li><a href="#focus">焦點專案</a></li>
         <li><a href="#projects">課程專案</a></li>
         <li><a href="#about">關於</a></li>
       </ul>
@@ -45,15 +44,15 @@
         從最底層的 HTTP 協定，一路往上蓋到可上雲的全端系統 —— 每一個專案都附上自動化測試作為安全網。
       </p>
       <div class="hero-actions">
-        <a class="btn primary" href="#projects">▶ 瀏覽 7 個核心專案</a>
+        <a class="btn primary" href="#projects">▶ 瀏覽 9 個專案</a>
         <a class="btn ghost" href="https://github.com/NaroFeng/_se/" target="_blank" rel="noopener noreferrer">查看總 Repo ↗</a>
       </div>
 
       <div class="stat-strip">
         <div class="stat">
           <div class="stat-k">核心專案</div>
-          <div class="stat-v">7 個</div>
-          <div class="stat-d">6 個課程實作（HW1／HW2／HW3／HW5／HW6／HW7）＋ 1 個已上雲的全端系統</div>
+          <div class="stat-v">9 個</div>
+          <div class="stat-d">8 個課程實作（HW1／HW2／HW3／HW4／HW5／HW6／HW7／HW8）＋ 1 個已上雲的全端 POS 系統</div>
         </div>
         <div class="stat">
           <div class="stat-k">技術涵蓋</div>
@@ -72,92 +71,6 @@
     </div>
   </section>
 
-  <!-- ==================== 焦點全端專案 ==================== -->
-  <section class="section" id="focus">
-    <div class="shell">
-      <div class="section-head">
-        <span class="section-tag">FOCUS PROJECT</span>
-        <h2>焦點全端專案｜Cloudflare POS 點餐系統</h2>
-        <p class="section-lead">
-          唯一一個真正「上雲」的專案：同一份後端程式碼，同時跑在本機 Node.js 與 Cloudflare Worker 兩種執行環境上，
-          線上可直接操作，示範時不需要架任何環境。
-        </p>
-      </div>
-
-      <article class="focus-card" data-open-modal="pos">
-        <div class="focus-body">
-          <div>
-            <span class="focus-badge"><span class="live-dot" aria-hidden="true"></span>已上雲 Live Demo · v1.2.0</span>
-            <h3>POS ＆ Online Ordering System</h3>
-            <p class="focus-pos">全端上雲的雙軌架構 POS 點餐系統 —— 同一份 <code>src/</code> 支援本機與雲端兩種執行環境。</p>
-
-            <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>本機開發好好的，一部署到 Worker 就壞 —— 因為 <code>workerd</code> 根本沒有檔案系統，圖片無處可放。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>用 <code>FileStorage</code> 介面統一兩種儲存：本機寫磁碟、雲端寫 D1 base64，同一份 <code>src/</code> 不改一行。</dd>
-              </div>
-            </dl>
-
-            <ul class="focus-list">
-              <li><strong>安全設計</strong>：bcrypt 憑證驗證（明文格式一律視為無效）、<code>pin_lookup</code> SHA-256 索引加速登入、<code>ALLOW_REMOTE_ADMIN</code> 遠端寫入隔離與權限降級。</li>
-              <li><strong>工程化</strong>：自建冪等遷移執行器（<code>schema_migrations</code> 記錄已套用檔案）、Unsplash 商品圖自動補齊。</li>
-              <li><strong>權限模型</strong>：Boss／Store Manager／Supervisor／Staff 四階級，權限由 <code>permissions</code> ＋ <code>role_permissions</code> 資料表驅動。</li>
-            </ul>
-
-            <div class="focus-actions">
-              <a class="btn primary" href="https://pos-api.s111410545.workers.dev/order" target="_blank" rel="noopener noreferrer">▶ Live Demo · 線上點餐</a>
-              <a class="btn ghost" href="https://github.com/se-111410545/cloudflare_web" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a>
-              <button class="btn ghost" type="button" data-open-modal="pos">架構講解</button>
-            </div>
-          </div>
-
-          <!-- 雙軌架構切換器 -->
-          <aside class="track-panel">
-            <h4>雙軌架構切換器</h4>
-            <div class="track-head">
-              <div class="switch" role="group" aria-label="切換執行環境">
-                <button type="button" id="trackLocal" aria-pressed="true">本機開發環境（Node.js）</button>
-                <button type="button" id="trackCloud" aria-pressed="false">雲端部署環境（workerd）</button>
-              </div>
-              <div class="track-env" id="trackEnvLabel"><b>本機</b> · server/local.ts · Node.js + @hono/node-server :8787</div>
-            </div>
-
-            <div class="compare" id="trackCompare">
-              <div class="compare-row">
-                <div class="compare-k">資料庫</div>
-                <div class="compare-v" id="trackDb"></div>
-              </div>
-              <div class="compare-row">
-                <div class="compare-k">圖片儲存</div>
-                <div class="compare-v" id="trackImages"></div>
-              </div>
-              <div class="compare-row">
-                <div class="compare-k">權限策略</div>
-                <div class="compare-v" id="trackAuth"></div>
-              </div>
-            </div>
-
-            <p class="track-note">
-              同一份 <code>src/routes/**</code> 兩邊都能跑：<code>server/d1-local.ts</code> 用 Node 內建
-              <code>node:sqlite</code> 包出 D1 相容層，因此後端路由完全不必修改。
-            </p>
-          </aside>
-        </div>
-
-        <div class="focus-metrics metric-grid">
-          <div class="metric"><div class="metric-v">4 級</div><div class="metric-k">角色權限階級</div></div>
-          <div class="metric"><div class="metric-v">5 個</div><div class="metric-k">D1 遷移檔（冪等）</div></div>
-          <div class="metric"><div class="metric-v">6 個</div><div class="metric-k">後端路由模組</div></div>
-          <div class="metric"><div class="metric-v">16 項</div><div class="metric-k">商品圖自動補齊</div></div>
-        </div>
-      </article>
-    </div>
-  </section>
-
   <!-- ==================== 課程實作專案 ==================== -->
   <section class="section" id="projects">
     <div class="shell">
@@ -165,7 +78,7 @@
         <span class="section-tag">COURSE PROJECTS</span>
         <h2>課程實作專案</h2>
         <p class="section-lead">
-          依序為本學期 6 份已完成作業。點任一張卡片可開啟「快速摘要」彈窗；
+          依序平鋪本學期 9 個專案（HW1 → HW8 ＋ POS 全端系統），每張卡片皆為同等地位。點任一張卡片可開啟「快速摘要」彈窗；
           彈窗內可用 <span class="kbd">←</span> / <span class="kbd">→</span> 連續切換專案，方便上台不靠滑鼠講解。
         </p>
       </div>
@@ -176,7 +89,7 @@
         <button class="chip" type="button" data-filter="web" aria-pressed="false">Web 與系統</button>
         <button class="chip" type="button" data-filter="ai" aria-pressed="false">AI 與機器人</button>
         <button class="chip" type="button" data-filter="tool" aria-pressed="false">工具與底層</button>
-        <span class="filter-count" id="filterCount" aria-live="polite">顯示 6 / 6 個專案</span>
+        <span class="filter-count" id="filterCount" aria-live="polite">顯示 9 / 9 個專案</span>
       </div>
 
       <div class="grid" id="projectGrid">
@@ -261,6 +174,34 @@
             <a class="btn primary sm" href="./demos/hw3-synapse.html">互動演示 →</a>
             <button class="btn ghost sm" type="button" data-open-modal="hw3">快速摘要</button>
             <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW03-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+
+        <!-- ============ HW4 ============ -->
+        <article class="card" data-category="tool" data-open-modal="hw4">
+          <div class="card-top">
+            <span class="card-id">HW4</span>
+            <span class="card-cat">工具與底層</span>
+          </div>
+          <h3>Git &amp; GitHub 協作流程視覺化指南</h3>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>分散式版本控制、Fork／PR 與分支策略對初學者是三套互不相干的黑魔法，合併衝突一出現就完全不知道從哪下手。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>把每一個協作步驟拆成互動式圖解：先看懂流程再照著下指令，順便把 Git Submodule 的整合管理一併收進來。</dd>
+            </div>
+          </dl>
+          <div class="tags">
+            <span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span><span class="tag">Git</span>
+          </div>
+          <div class="card-meta">5 頁互動式教學網頁 · 2 組 Submodule 實作倉庫</div>
+          <div class="card-actions">
+            <a class="btn primary sm" href="./HW04-github/git-examples/index.html" target="_blank" rel="noopener noreferrer">開啟教學網頁 ↗</a>
+            <button class="btn ghost sm" type="button" data-open-modal="hw4">快速摘要</button>
+            <a class="btn ghost sm" href="https://github.com/NaroFeng/git-examples" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           </div>
         </article>
 
@@ -349,6 +290,62 @@
           </div>
         </article>
 
+        <!-- ============ HW8 ============ -->
+        <article class="card" data-category="ai" data-open-modal="hw8">
+          <div class="card-top">
+            <span class="card-id">HW8</span>
+            <span class="card-cat">AI 與機器人</span>
+          </div>
+          <h3>從 LLM API 到 Agent：系統介面與迴圈設計</h3>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>官方文件只給 happy path —— 真串起來才發現無狀態計費、<code>tool_call_id</code> 因果配對、while 迴圈熔斷與路徑沙盒都得自己踩過。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>純靜態離線 PWA 技術書，用一個極簡 Python 專案貫穿全書，每個環節都附嵌入式步進除錯器可直接看原始 OpenAI JSON。</dd>
+            </div>
+          </dl>
+          <div class="tags">
+            <span class="tag">Vanilla JS (ES Module)</span><span class="tag">PWA / Service Worker</span><span class="tag">Function Calling</span><span class="tag">Agent Loop</span>
+          </div>
+          <div class="card-meta">7 章 + 附錄 · 55 行零框架最小 Agent · 100% 離線 PWA</div>
+          <div class="card-actions">
+            <a class="btn primary sm" href="./HW08-/index.html" target="_blank" rel="noopener noreferrer">閱讀技術書 ↗</a>
+            <button class="btn ghost sm" type="button" data-open-modal="hw8">快速摘要</button>
+            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW08-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+
+        <!-- ============ POS ============ -->
+        <article class="card" data-category="web" data-open-modal="pos">
+          <div class="card-top">
+            <span class="card-id">POS</span>
+            <span class="card-cat">Web 與系統</span>
+          </div>
+          <h3>Cloudflare POS ＆ Online Ordering System</h3>
+          <dl class="ps">
+            <div class="ps-row ps-pain">
+              <dt>解決的痛點</dt>
+              <dd>本機開發好好的，一部署到 Worker 就壞 —— 因為 <code>workerd</code> 根本沒有檔案系統，圖片無處可放。</dd>
+            </div>
+            <div class="ps-row ps-solution">
+              <dt>核心解法</dt>
+              <dd>用 <code>FileStorage</code> 介面統一兩種儲存：本機寫磁碟、雲端寫 D1 base64，同一份 <code>src/</code> 不改一行。</dd>
+            </div>
+          </dl>
+          <div class="tags">
+            <span class="tag">Hono (Workers)</span><span class="tag">Cloudflare D1</span><span class="tag">React</span><span class="tag">Node.js</span>
+          </div>
+          <div class="card-meta">已上雲 Live Demo · v1.2.0 · 4 級角色權限 · 5 個冪等 D1 遷移檔</div>
+          <div class="card-actions">
+            <a class="btn primary sm" href="https://pos-api.s111410545.workers.dev/order" target="_blank" rel="noopener noreferrer">Live Demo ↗</a>
+            <button class="btn ghost sm" type="button" data-open-modal="pos">快速摘要</button>
+            <a class="btn ghost sm" href="https://github.com/se-111410545/cloudflare_web" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+
       </div>
     </div>
   </section>
@@ -373,7 +370,7 @@
             <div class="kv-row"><div class="kv-k">總 Repo</div><div class="kv-v"><a href="https://github.com/NaroFeng/_se/" target="_blank" rel="noopener noreferrer">github.com/NaroFeng/_se ↗</a></div></div>
           </div>
           <p class="keynote">
-            期末展示精選 <strong>7 個核心專案</strong>；每個專案的技術細節都以原始碼 README 為唯一事實來源，
+            期末展示平鋪 <strong>9 個專案</strong>；每個專案的技術細節都以原始碼 README 為唯一事實來源，
             頁面上的數據皆可對回 repository 驗證。
           </p>
         </div>
@@ -384,10 +381,12 @@
             <div class="tl-item"><div class="tl-w">HW1</div><div><div class="tl-t">寫一個 curl</div><div class="tl-d">從殼層到底層，重新理解 HTTP 協定</div></div></div>
             <div class="tl-item"><div class="tl-w">HW2</div><div><div class="tl-t">金門大學校務系統</div><div class="tl-d">分層架構、權限模型、批次匯入與自動化測試</div></div></div>
             <div class="tl-item"><div class="tl-w">HW3</div><div><div class="tl-t">記憶圖譜 SynapseBrain</div><div class="tl-d">個人情境編譯器與本機記憶圖譜</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW4</div><div><div class="tl-t">Git &amp; GitHub 協作流程視覺化指南</div><div class="tl-d">Fork／PR／分支策略互動式圖解教材</div></div></div>
             <div class="tl-item"><div class="tl-w">HW5</div><div><div class="tl-t">ROS 2 跨樓層巡檢機器人</div><div class="tl-d">微服務架構、FSM 建模與 Digital Twin 仿真</div></div></div>
             <div class="tl-item"><div class="tl-w">HW6</div><div><div class="tl-t">履歷問卷蒐集系統</div><div class="tl-d">Unit／Web API／E2E 三層測試金字塔</div></div></div>
             <div class="tl-item"><div class="tl-w">HW7</div><div><div class="tl-t">html-block-assembler</div><div class="tl-d">發佈至 npm 的建置期 HTML 區塊組裝 CLI</div></div></div>
-            <div class="tl-item"><div class="tl-w">Focus</div><div><div class="tl-t">Cloudflare POS 點餐系統 v1.2.0</div><div class="tl-d">雙軌架構全端上雲 POS 與線上點餐系統</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW8</div><div><div class="tl-t">從 LLM API 到 Agent：系統介面與迴圈設計</div><div class="tl-d">純靜態離線 PWA 技術書與嵌入式步進除錯器</div></div></div>
+            <div class="tl-item"><div class="tl-w">POS</div><div><div class="tl-t">Cloudflare POS 點餐系統 v1.2.0</div><div class="tl-d">雙軌架構全端上雲 POS 與線上點餐系統</div></div></div>
           </div>
         </div>
       </div>
@@ -416,7 +415,7 @@
         <p id="modalPosition">專案定位</p>
       </div>
       <div class="modal-tools">
-        <span class="counter" id="modalCounter" aria-live="polite">1 / 7</span>
+        <span class="counter" id="modalCounter" aria-live="polite">1 / 9</span>
         <button class="icon-btn" type="button" id="modalClose" aria-label="關閉（Esc）">✕</button>
       </div>
     </div>

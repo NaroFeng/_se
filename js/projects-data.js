@@ -1,6 +1,6 @@
 /* ============================================================
    專案展示資料（單一事實來源，內容皆對照各專案 README）
-   順序即 Modal 頁碼順序：pos(1) hw1(2) hw2(3) hw3(4) hw5(5) hw6(6) hw7(7)
+   順序即 Modal 頁碼順序：hw1(1) hw2(2) hw3(3) hw4(4) hw5(5) hw6(6) hw7(7) hw8(8) pos(9)
    僅負責資料本身，不含任何互動邏輯。
    ============================================================ */
 (function () {
@@ -8,36 +8,9 @@
 
   /* ==========================================================
      專案資料（單一事實來源，內容皆對照各專案 README）
-     順序即 Modal 頁碼順序：pos(1) hw1(2) hw2(3) hw3(4) hw5(5) hw6(6) hw7(7)
+     順序即 Modal 頁碼順序：hw1(1) hw2(2) hw3(3) hw4(4) hw5(5) hw6(6) hw7(7) hw8(8) pos(9)
      ========================================================== */
   var PROJECTS = [
-    {
-      id: "pos",
-      badge: "FOCUS · v1.2.0",
-      title: "Cloudflare POS ＆ Online Ordering System",
-      position: "全端上雲的雙軌架構 POS 點餐系統 —— 同一份 src/ 支援本機與雲端兩種執行環境。",
-      highlights: [
-        "<strong>雙軌架構</strong>：本機以 Node.js + <code>node:sqlite</code> 直開 wrangler 的 SQLite，檔案寫入 <code>uploads/</code> 磁碟；雲端以 <code>workerd</code> 執行，檔案改存 D1 <code>uploads</code> 表（base64 TEXT），前端由 Workers Static Assets 提供並支援 SPA fallback。",
-        "<strong>FileStorage 抽象層</strong>：<code>LocalDiskStorage</code> 與 <code>D1BlobStorage</code> 實作同一組 <code>put / get / delete</code> 介面，<code>createStorage(env)</code> 依環境自動解析。",
-        "<strong>為什麼不用 R2</strong>：實測確認 workerd 沒有檔案系統，<code>node:fs</code> 寫檔會拋 <code>not implemented</code>；D1 若存 BLOB 會在序列化成回應時失真，故改存 base64 字串完整往返。",
-        "<strong>憑證安全</strong>：密碼與 PIN 一律以 bcrypt（bcryptjs，Worker 相容）雜湊；<code>verifySecret()</code> 遇到非 bcrypt 格式一律視為無效，絕不進行明文比對，舊種子資料的明文 PIN 自動失效。",
-        "<strong>登入加速</strong>：bcrypt 隨機鹽無法用 <code>WHERE pin_code = ?</code> 查找，故另存 SHA-256 的 <code>pin_lookup</code> 供索引定位候選員工，驗證權威仍是 bcrypt。",
-        "<strong>權限環境隔離</strong>：<code>admin-guard</code> 依 hostname 判定本機／線上；線上未設 <code>ALLOW_REMOTE_ADMIN</code> 時封鎖高風險寫入，並把 Boss 一併降級為 Store Manager 後重新判權限。",
-        "<strong>工程化遷移</strong>：自建 <code>scripts/migrate.mjs</code> 以 <code>__dirname</code> 推導專案根目錄，並在 D1 建立 <code>schema_migrations</code> 記錄已套用檔案，確保遷移冪等。",
-        "<strong>動態權限 UI</strong>：權限唯一真實來源為 <code>permissions</code> 與 <code>role_permissions</code> 兩張表，前端 <code>usePermissions()</code> 取得自身權限清單後才渲染按鈕，後端 <code>checkPermission()</code> 再驗一次防繞過。"
-      ],
-      tech: ["Hono (Workers)", "Cloudflare D1", "React", "Node.js", "node:sqlite", "bcryptjs", "JWT (jose)"],
-      metrics: [
-        { v: "4 級", k: "角色權限階級：Boss／Manager／Supervisor／Staff" },
-        { v: "5 個", k: "D1 遷移檔（schema_migrations 冪等記錄）" },
-        { v: "6 個", k: "後端路由模組：auth／admin／products／orders／uploads／public" },
-        { v: "16 項", k: "商品圖片自動補齊（Unsplash → D1／磁碟）" }
-      ],
-      links: [
-        { label: "▶ Live Demo · 線上點餐", href: "https://pos-api.s111410545.workers.dev/order", primary: true },
-        { label: "GitHub 原始碼 ↗", href: "https://github.com/se-111410545/cloudflare_web" }
-      ]
-    },
     {
       id: "hw1",
       badge: "HW1",
@@ -109,6 +82,29 @@
       links: [
         { label: "互動演示 →", href: "./demos/hw3-synapse.html", primary: true },
         { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW03-" }
+      ]
+    },
+    {
+      id: "hw4",
+      badge: "HW04 · Git",
+      title: "Git & GitHub 協作流程視覺化指南",
+      position: "將分散式版本控制、Fork／PR 與分支策略轉化為 5 頁互動式圖解教材，協助初學者快速建立協作心智模型。",
+      highlights: [
+        "<strong>Fork 與 Upstream 同步流程</strong>（<code>forkTutorial</code>）：從 fork 自己的倉庫到定期把 upstream 的更新拉回來，逐步圖解「自己的倉庫」與「上游倉庫」兩條線如何保持同步。",
+        "<strong>分支合併與衝突處理視覺化</strong>（<code>gitBranchFlow</code>）：把分支、分岔、合併與衝突標記畫成可點擊的流程圖，衝突時清楚指出「誰動了哪一段」以及解法順序。",
+        "<strong>完整指令對照教學</strong>（<code>gitCompleteTutorial</code>）：每一個概念旁邊直接附上對應的 <code>git</code> 指令與用途說明，指令與心智模型一一對位，不再死背。",
+        "<strong>實戰演練路徑</strong>（<code>practiceFlow</code>）：把概念串成一條可跟著走的實戰路線 —— 建立分支、提交、同步上游、開 Pull Request，全程標示每一步預期看到的結果。",
+        "<strong>Git Submodule 整合管理</strong>：用 Submodule 把共用函式庫掛進多個專案，說明 <code>.gitmodules</code> 的宣告方式、初始化步驟，以及提交子模組版本變更的正確做法。"
+      ],
+      tech: ["HTML5", "CSS3", "JavaScript", "Git", "GitHub Flow", "Git Submodules"],
+      metrics: [
+        { v: "5 頁", k: "互動式教學網頁（fork／分支／指令／實戰／Submodule）" },
+        { v: "2 組", k: "Submodule 實作倉庫：git-examples / my-fork-examples" }
+      ],
+      links: [
+        { label: "開啟教學網頁 →", href: "./HW04-github/git-examples/index.html", primary: true },
+        { label: "Fork 實作倉庫 ↗", href: "https://github.com/NaroFeng/git-examples" },
+        { label: "課程目錄 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW04-github" }
       ]
     },
     {
@@ -189,24 +185,60 @@
         { label: "npm 套件頁 ↗", href: "https://www.npmjs.com/package/html-block-assembler" },
         { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW07-" }
       ]
+    },
+    {
+      id: "hw8",
+      badge: "HW08 · PWA",
+      title: "從 LLM API 到 Agent：系統介面與迴圈設計",
+      position: "純靜態離線 PWA 技術書 —— 用極簡 Python 專案貫穿全書，拆解無狀態協定、Function Calling、Agent 迴圈與安全邊界。",
+      highlights: [
+        "<strong>純 Vanilla 技術棧</strong>：HTML5 / CSS3 / ES Module，零框架、零建置步驟、零依賴安裝，所有頁面皆可離線開啟並以 Service Worker 快取。",
+        "<strong>75% 敘事正文 ＋ 25% 嵌入式除錯器</strong>：正文負責建立心智模型，剩下的篇幅交給可直接操作、可重播的步進除錯器，讀完就能在真實請求上驗證同一件事。",
+        "<strong>雙視圖 I/O 檢視器</strong>：同一份輸入／輸出同時提供「重點解讀」與「原始 OpenAI JSON」兩種視圖，每個欄位都可點擊展開中文說明，兼顧新手可讀性與原始碼保真度。",
+        "<strong>7 大章節涵蓋完整鏈路</strong>：無狀態計費、Structured Outputs、<code>tool_call_id</code> 因果配對、while 迴圈熔斷、Context Rot、路徑沙盒與架構選型，逐章回答「為什麼會這樣寫」。",
+        "<strong>附錄：55 行最小可執行 Agent</strong>：只用純 <code>requests</code> 實作的最小 Agent，直接對應正文中的每一步，方便讀者自己改一行再跑一次。"
+      ],
+      tech: ["Vanilla JS (ES Module)", "PWA / Service Worker", "HTML5 / CSS3", "OpenAI API", "Function Calling", "Agent Loop"],
+      metrics: [
+        { v: "7 章 + 附錄", k: "完整章節架構" },
+        { v: "55 行", k: "零框架最小可執行 Agent" },
+        { v: "雙視圖", k: "I/O 除錯器（重點解讀 ／ 原始 JSON）" },
+        { v: "100%", k: "離線 PWA（Service Worker 快取）" }
+      ],
+      links: [
+        { label: "閱讀技術書 →", href: "./HW08-/index.html", primary: true },
+        { label: "GitHub 原始碼 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW08-" }
+      ]
+    },
+    {
+      id: "pos",
+      badge: "PROJECT · v1.2.0",
+      title: "Cloudflare POS ＆ Online Ordering System",
+      position: "全端上雲的雙軌架構 POS 點餐系統 —— 同一份 src/ 支援本機與雲端兩種執行環境。",
+      highlights: [
+        "<strong>雙軌架構</strong>：本機以 Node.js + <code>node:sqlite</code> 直開 wrangler 的 SQLite，檔案寫入 <code>uploads/</code> 磁碟；雲端以 <code>workerd</code> 執行，檔案改存 D1 <code>uploads</code> 表（base64 TEXT），前端由 Workers Static Assets 提供並支援 SPA fallback。",
+        "<strong>FileStorage 抽象層</strong>：<code>LocalDiskStorage</code> 與 <code>D1BlobStorage</code> 實作同一組 <code>put / get / delete</code> 介面，<code>createStorage(env)</code> 依環境自動解析。",
+        "<strong>為什麼不用 R2</strong>：實測確認 workerd 沒有檔案系統，<code>node:fs</code> 寫檔會拋 <code>not implemented</code>；D1 若存 BLOB 會在序列化成回應時失真，故改存 base64 字串完整往返。",
+        "<strong>憑證安全</strong>：密碼與 PIN 一律以 bcrypt（bcryptjs，Worker 相容）雜湊；<code>verifySecret()</code> 遇到非 bcrypt 格式一律視為無效，絕不進行明文比對，舊種子資料的明文 PIN 自動失效。",
+        "<strong>登入加速</strong>：bcrypt 隨機鹽無法用 <code>WHERE pin_code = ?</code> 查找，故另存 SHA-256 的 <code>pin_lookup</code> 供索引定位候選員工，驗證權威仍是 bcrypt。",
+        "<strong>權限環境隔離</strong>：<code>admin-guard</code> 依 hostname 判定本機／線上；線上未設 <code>ALLOW_REMOTE_ADMIN</code> 時封鎖高風險寫入，並把 Boss 一併降級為 Store Manager 後重新判權限。",
+        "<strong>工程化遷移</strong>：自建 <code>scripts/migrate.mjs</code> 以 <code>__dirname</code> 推導專案根目錄，並在 D1 建立 <code>schema_migrations</code> 記錄已套用檔案，確保遷移冪等。",
+        "<strong>動態權限 UI</strong>：權限唯一真實來源為 <code>permissions</code> 與 <code>role_permissions</code> 兩張表，前端 <code>usePermissions()</code> 取得自身權限清單後才渲染按鈕，後端 <code>checkPermission()</code> 再驗一次防繞過。"
+      ],
+      tech: ["Hono (Workers)", "Cloudflare D1", "React", "Node.js", "node:sqlite", "bcryptjs", "JWT (jose)"],
+      metrics: [
+        { v: "4 級", k: "角色權限階級：Boss／Manager／Supervisor／Staff" },
+        { v: "5 個", k: "D1 遷移檔（schema_migrations 冪等記錄）" },
+        { v: "6 個", k: "後端路由模組：auth／admin／products／orders／uploads／public" },
+        { v: "16 項", k: "商品圖片自動補齊（Unsplash → D1／磁碟）" }
+      ],
+      links: [
+        { label: "▶ Live Demo · 線上點餐", href: "https://pos-api.s111410545.workers.dev/order", primary: true },
+        { label: "GitHub 原始碼 ↗", href: "https://github.com/se-111410545/cloudflare_web" }
+      ]
     }
   ];
 
-  var TRACKS = {
-    local: {
-      label: "<b>本機</b> · server/local.ts · Node.js + @hono/node-server :8787",
-      db: "<span class='hi'>node:sqlite</span> —— 直接開啟 wrangler <code>--local</code> 建立的<strong>同一份 SQLite</strong>（<code>server/d1-local.ts</code> 提供 D1Database 相容層）",
-      images: "本機檔案 <code>uploads/&lt;key&gt;</code> —— <code>LocalDiskStorage</code> 以 <code>node:fs</code> 寫入磁碟，開檔即看、體感快",
-      auth: "<span class='hi'>完整可用</span> —— hostname 為 <code>localhost</code>／<code>127.0.0.1</code> 時，管理寫入與 Boss 權限皆不設限"
-    },
-    cloud: {
-      label: "<b>雲端</b> · Cloudflare Worker (workerd) · Workers Static Assets + SPA fallback",
-      db: "雲端 <span class='hi'>D1</span> 資料庫 —— 使用 <code>wrangler.toml</code> 的 <code>database_id</code>，與本機是<strong>各自獨立</strong>的資料庫",
-      images: "D1 <code>uploads</code> 資料表 —— <code>D1BlobStorage</code> 以 <strong>base64 TEXT</strong> 存放（不用 BLOB，避免序列化失真）",
-      auth: "<span class='hi'>預設鎖死</span> —— 未設 <code>ALLOW_REMOTE_ADMIN</code> 時封鎖高風險寫入，並把 Boss <strong>降級為 Store Manager</strong> 後重新判權限"
-    }
-  };
-
   /* 掛載給 app.js 使用（傳統 IIFE，確保 file:// 與 GitHub Pages 皆可直接運作） */
-  window.SE_SHOWCASE_DATA = { PROJECTS: PROJECTS, TRACKS: TRACKS };
+  window.SE_SHOWCASE_DATA = { PROJECTS: PROJECTS };
 })();

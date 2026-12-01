@@ -1,5 +1,5 @@
 /* ============================================================
-   主頁互動邏輯（Modal、鍵盤導覽、Track 切換、Category 篩選）
+   主頁互動邏輯（Modal、鍵盤導覽、Category 篩選）
    資料一律自 window.SE_SHOWCASE_DATA 讀取，不在此處重複定義。
    ============================================================ */
 (function () {
@@ -7,7 +7,6 @@
 
   var DATA = window.SE_SHOWCASE_DATA || {};
   var PROJECTS = DATA.PROJECTS || [];
-  var TRACKS = DATA.TRACKS || {};
 
   var TOTAL = PROJECTS.length;
 
@@ -234,25 +233,6 @@
     var id = hashId();
     if (id) openModal(id);
   })();
-
-  /* ==========================================================
-     焦點專案：雙軌架構切換器
-     ========================================================== */
-  var btnLocal = document.getElementById("trackLocal");
-  var btnCloud = document.getElementById("trackCloud");
-
-  function setTrack(key) {
-    var t = TRACKS[key];
-    btnLocal.setAttribute("aria-pressed", key === "local" ? "true" : "false");
-    btnCloud.setAttribute("aria-pressed", key === "cloud" ? "true" : "false");
-    document.getElementById("trackEnvLabel").innerHTML = t.label;
-    document.getElementById("trackDb").innerHTML = t.db;
-    document.getElementById("trackImages").innerHTML = t.images;
-    document.getElementById("trackAuth").innerHTML = t.auth;
-  }
-  btnLocal.addEventListener("click", function () { setTrack("local"); });
-  btnCloud.addEventListener("click", function () { setTrack("cloud"); });
-  setTrack("local");
 
   /* ==========================================================
      分類篩選
