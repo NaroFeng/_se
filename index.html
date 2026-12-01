@@ -92,260 +92,277 @@
         <span class="filter-count" id="filterCount" aria-live="polite">顯示 9 / 9 個專案</span>
       </div>
 
-      <div class="grid" id="projectGrid">
+      <div class="projects-layout">
+        <aside class="projects-toc" aria-label="專案目錄">
+          <div class="toc-title">專案目錄</div>
+          <nav class="toc-list" aria-label="專案目錄清單">
+            <a class="toc-link" href="#proj-hw1"><span class="toc-num">01</span><span class="toc-name">寫一個 curl</span></a>
+            <a class="toc-link" href="#proj-hw2"><span class="toc-num">02</span><span class="toc-name">金門大學校務系統</span></a>
+            <a class="toc-link" href="#proj-hw3"><span class="toc-num">03</span><span class="toc-name">記憶圖譜 SynapseBrain</span></a>
+            <a class="toc-link" href="#proj-hw4"><span class="toc-num">04</span><span class="toc-name">Git &amp; GitHub 協作指南</span></a>
+            <a class="toc-link" href="#proj-hw5"><span class="toc-num">05</span><span class="toc-name">ROS 2 跨樓層巡檢機器人</span></a>
+            <a class="toc-link" href="#proj-hw6"><span class="toc-num">06</span><span class="toc-name">履歷問卷蒐集系統</span></a>
+            <a class="toc-link" href="#proj-hw7"><span class="toc-num">07</span><span class="toc-name">html-block-assembler</span></a>
+            <a class="toc-link" href="#proj-hw8"><span class="toc-num">08</span><span class="toc-name">從 LLM API 到 Agent</span></a>
+            <a class="toc-link" href="#proj-pos"><span class="toc-num">09</span><span class="toc-name">Cloudflare POS 全端系統</span></a>
+          </nav>
+        </aside>
 
-        <!-- ============ HW1 ============ -->
-        <article class="card" data-category="tool" data-open-modal="hw1">
-          <div class="card-top">
-            <span class="card-id">HW1</span>
-            <span class="card-cat">工具與底層</span>
-          </div>
-          <h3>寫一個 curl</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>curl 一直是个黑盒子 —— 不知道它到底送了什麼封包出去，出了問題也無從查起。</dd>
-            </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>同一個 GET request 用 Bash／Python socket／PowerShell .NET 各手刻一次，逐層看見 TCP／TLS／HTTP。</dd>
-            </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">Bash</span><span class="tag">Python Socket</span><span class="tag">PowerShell .NET</span>
-          </div>
-          <div class="card-meta">33 項自動化測試（10 Shell／9 Python／14 PowerShell）</div>
-          <div class="card-actions">
-            <a class="btn primary sm" href="./HW01-curl/index.html" target="_blank" rel="noopener noreferrer">互動展示頁 ↗</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw1">快速摘要</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW01-curl" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+        <div class="grid" id="projectGrid">
 
-        <!-- ============ HW2 ============ -->
-        <article class="card" data-category="web" data-open-modal="hw2">
-          <div class="card-top">
-            <span class="card-id">HW2</span>
-            <span class="card-cat">Web 與系統</span>
-          </div>
-          <h3>金門大學校務系統</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>選單、公告、人員權限散落各處，改一個欄位要動十幾個檔案，沒人敢改、也測不動。</dd>
+          <!-- ============ HW1 ============ -->
+          <article class="card" id="proj-hw1" data-category="tool" data-open-modal="hw1">
+            <div class="card-top">
+              <span class="card-id">HW1</span>
+              <span class="card-cat">工具與底層</span>
             </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>資料／服務／路由／前端四層分離，選單與權限都變成資料表 CRUD —— 改設定不改程式。</dd>
+            <h3>寫一個 curl</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>curl 一直是个黑盒子 —— 不知道它到底送了什麼封包出去，出了問題也無從查起。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>同一個 GET request 用 Bash／Python socket／PowerShell .NET 各手刻一次，逐層看見 TCP／TLS／HTTP。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">Bash</span><span class="tag">Python Socket</span><span class="tag">PowerShell .NET</span>
             </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">Flask 3</span><span class="tag">SQLite</span><span class="tag">pytest</span>
-          </div>
-          <div class="card-meta">pytest 106 ＋ node:test 17 ＋ Playwright E2E 5 支</div>
-          <div class="card-actions">
-            <button class="btn primary sm" type="button" data-open-modal="hw2">快速摘要</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW02-school_system" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+            <div class="card-meta">33 項自動化測試（10 Shell／9 Python／14 PowerShell）</div>
+            <div class="card-actions">
+              <a class="btn primary sm" href="./HW01-curl/index.html" target="_blank" rel="noopener noreferrer">互動展示頁 ↗</a>
+              <button class="btn ghost sm" type="button" data-open-modal="hw1">快速摘要</button>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW01-curl" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
 
-        <!-- ============ HW3 ============ -->
-        <article class="card" data-category="ai" data-open-modal="hw3">
-          <div class="card-top">
-            <span class="card-id">HW3</span>
-            <span class="card-cat">AI 與機器人</span>
-          </div>
-          <h3>記憶圖譜 SynapseBrain</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>每個 LLM 都是失憶的；聊天紀錄越存越長，重點反而抓不到，每次都要手貼一大段系統提示。</dd>
+          <!-- ============ HW2 ============ -->
+          <article class="card" id="proj-hw2" data-category="web" data-open-modal="hw2">
+            <div class="card-top">
+              <span class="card-id">HW2</span>
+              <span class="card-cat">Web 與系統</span>
             </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>記憶存成帶權重的知識圖譜，編譯成外部 AI 的系統提示，再從回覆中的 <code>brain-update</code> 回寫權重。</dd>
+            <h3>金門大學校務系統</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>選單、公告、人員權限散落各處，改一個欄位要動十幾個檔案，沒人敢改、也測不動。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>資料／服務／路由／前端四層分離，選單與權限都變成資料表 CRUD —— 改設定不改程式。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">Flask 3</span><span class="tag">SQLite</span><span class="tag">pytest</span>
             </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">FastAPI</span><span class="tag">SQLite</span><span class="tag">Ollama</span>
-          </div>
-          <div class="card-meta">38 個測試函式 · 事件驅動權重衰減</div>
-          <div class="card-actions">
-            <a class="btn primary sm" href="./demos/hw3-synapse.html">互動演示 →</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw3">快速摘要</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW03-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+            <div class="card-meta">pytest 106 ＋ node:test 17 ＋ Playwright E2E 5 支</div>
+            <div class="card-actions">
+              <button class="btn primary sm" type="button" data-open-modal="hw2">快速摘要</button>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW02-school_system" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
 
-        <!-- ============ HW4 ============ -->
-        <article class="card" data-category="tool" data-open-modal="hw4">
-          <div class="card-top">
-            <span class="card-id">HW4</span>
-            <span class="card-cat">工具與底層</span>
-          </div>
-          <h3>Git &amp; GitHub 協作流程視覺化指南</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>分散式版本控制、Fork／PR 與分支策略對初學者是三套互不相干的黑魔法，合併衝突一出現就完全不知道從哪下手。</dd>
+          <!-- ============ HW3 ============ -->
+          <article class="card" id="proj-hw3" data-category="ai" data-open-modal="hw3">
+            <div class="card-top">
+              <span class="card-id">HW3</span>
+              <span class="card-cat">AI 與機器人</span>
             </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>把每一個協作步驟拆成互動式圖解：先看懂流程再照著下指令，順便把 Git Submodule 的整合管理一併收進來。</dd>
+            <h3>記憶圖譜 SynapseBrain</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>每個 LLM 都是失憶的；聊天紀錄越存越長，重點反而抓不到，每次都要手貼一大段系統提示。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>記憶存成帶權重的知識圖譜，編譯成外部 AI 的系統提示，再從回覆中的 <code>brain-update</code> 回寫權重。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">FastAPI</span><span class="tag">SQLite</span><span class="tag">Ollama</span>
             </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span><span class="tag">Git</span>
-          </div>
-          <div class="card-meta">5 頁互動式教學網頁 · 2 組 Submodule 實作倉庫</div>
-          <div class="card-actions">
-            <a class="btn primary sm" href="./HW04-github/git-examples/index.html" target="_blank" rel="noopener noreferrer">開啟教學網頁 ↗</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw4">快速摘要</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/git-examples" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+            <div class="card-meta">38 個測試函式 · 事件驅動權重衰減</div>
+            <div class="card-actions">
+              <a class="btn primary sm" href="./demos/hw3-synapse.html">互動演示 →</a>
+              <button class="btn ghost sm" type="button" data-open-modal="hw3">快速摘要</button>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW03-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
 
-        <!-- ============ HW5 ============ -->
-        <article class="card" data-category="ai" data-open-modal="hw5">
-          <div class="card-top">
-            <span class="card-id">HW5</span>
-            <span class="card-cat">AI 與機器人</span>
-          </div>
-          <h3>ROS 2 跨樓層巡檢機器人</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>機器人跨樓層只要一個感測器誤判（面板反光、其實沒按實），就會自信地按錯樓層並卡死。</dd>
+          <!-- ============ HW4 ============ -->
+          <article class="card" id="proj-hw4" data-category="tool" data-open-modal="hw4">
+            <div class="card-top">
+              <span class="card-id">HW4</span>
+              <span class="card-cat">工具與底層</span>
             </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>視覺＋觸覺雙重確認，失敗就轉 RECOVER；中央大腦再依失敗紀錄自適應門檻與按壓時長。</dd>
+            <h3>Git &amp; GitHub 協作流程視覺化指南</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>分散式版本控制、Fork／PR 與分支策略對初學者是三套互不相干的黑魔法，合併衝突一出現就完全不知道從哪下手。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>把每一個協作步驟拆成互動式圖解：先看懂流程再照著下指令，順便把 Git Submodule 的整合管理一併收進來。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span><span class="tag">Git</span>
             </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">ROS 2 Humble</span><span class="tag">FastAPI</span><span class="tag">PostgreSQL</span>
-          </div>
-          <div class="card-meta">4 個微服務 · 跨樓層實測 29 / 29 事件寫入成功</div>
-          <div class="card-actions">
-            <a class="btn primary sm" href="./demos/hw5-ros2-fsm.html">互動演示 →</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw5">快速摘要</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW05-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+            <div class="card-meta">5 頁互動式教學網頁 · 2 組 Submodule 實作倉庫</div>
+            <div class="card-actions">
+              <a class="btn primary sm" href="./HW04-github/git-examples/index.html" target="_blank" rel="noopener noreferrer">開啟教學網頁 ↗</a>
+              <button class="btn ghost sm" type="button" data-open-modal="hw4">快速摘要</button>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/git-examples" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
 
-        <!-- ============ HW6 ============ -->
-        <article class="card" data-category="web" data-open-modal="hw6">
-          <div class="card-top">
-            <span class="card-id">HW6</span>
-            <span class="card-cat">Web 與系統</span>
-          </div>
-          <h3>履歷問卷蒐集系統</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>人工點測容易漏掉邊界條件，測試一跑就把正式資料庫與上傳資料弄髒，沒人敢再跑第二次。</dd>
+          <!-- ============ HW5 ============ -->
+          <article class="card" id="proj-hw5" data-category="ai" data-open-modal="hw5">
+            <div class="card-top">
+              <span class="card-id">HW5</span>
+              <span class="card-cat">AI 與機器人</span>
             </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>業務規則抽成純函式，Unit／API／E2E 三層共用同一份規則，測試全程寫入 <code>tmp_path</code> 沙盒。</dd>
+            <h3>ROS 2 跨樓層巡檢機器人</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>機器人跨樓層只要一個感測器誤判（面板反光、其實沒按實），就會自信地按錯樓層並卡死。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>視覺＋觸覺雙重確認，失敗就轉 RECOVER；中央大腦再依失敗紀錄自適應門檻與按壓時長。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">ROS 2 Humble</span><span class="tag">FastAPI</span><span class="tag">PostgreSQL</span>
             </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">FastAPI</span><span class="tag">sqlite3</span><span class="tag">pytest</span>
-          </div>
-          <div class="card-meta">43 個測試函式 · 97 個測試案例</div>
-          <div class="card-actions">
-            <a class="btn primary sm" href="./demos/hw6-test-pyramid.html">互動演示 →</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw6">快速摘要</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+            <div class="card-meta">4 個微服務 · 跨樓層實測 29 / 29 事件寫入成功</div>
+            <div class="card-actions">
+              <a class="btn primary sm" href="./demos/hw5-ros2-fsm.html">互動演示 →</a>
+              <button class="btn ghost sm" type="button" data-open-modal="hw5">快速摘要</button>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW05-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
 
-        <!-- ============ HW7 ============ -->
-        <article class="card" data-category="tool" data-open-modal="hw7">
-          <div class="card-top">
-            <span class="card-id">HW7</span>
-            <span class="card-cat">工具與底層</span>
-          </div>
-          <h3>html-block-assembler</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>靜態網站想共用 Navbar／Footer，卻得為此導入 React／Vite；不導入就變成改一處要手動改 20 頁。</dd>
+          <!-- ============ HW6 ============ -->
+          <article class="card" id="proj-hw6" data-category="web" data-open-modal="hw6">
+            <div class="card-top">
+              <span class="card-id">HW6</span>
+              <span class="card-cat">Web 與系統</span>
             </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>建置期把區塊檔組裝成完整網頁，零框架門檻，輸出直接落在根目錄，資源路徑完全不用改。</dd>
+            <h3>履歷問卷蒐集系統</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>人工點測容易漏掉邊界條件，測試一跑就把正式資料庫與上傳資料弄髒，沒人敢再跑第二次。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>業務規則抽成純函式，Unit／API／E2E 三層共用同一份規則，測試全程寫入 <code>tmp_path</code> 沙盒。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">FastAPI</span><span class="tag">sqlite3</span><span class="tag">pytest</span>
             </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">Node.js 18+</span><span class="tag">node-html-parser</span><span class="tag">npm CLI</span>
-          </div>
-          <div class="card-meta">已發佈 npm 套件 · 巢狀引用／slot／循環防護</div>
-          <div class="card-actions">
-            <a class="btn primary sm" href="./demos/hw7-assembler.html">互動演示 →</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw7">快速摘要</button>
-            <a class="btn ghost sm" href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npm ↗</a>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+            <div class="card-meta">43 個測試函式 · 97 個測試案例</div>
+            <div class="card-actions">
+              <a class="btn primary sm" href="./demos/hw6-test-pyramid.html">互動演示 →</a>
+              <button class="btn ghost sm" type="button" data-open-modal="hw6">快速摘要</button>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
 
-        <!-- ============ HW8 ============ -->
-        <article class="card" data-category="ai" data-open-modal="hw8">
-          <div class="card-top">
-            <span class="card-id">HW8</span>
-            <span class="card-cat">AI 與機器人</span>
-          </div>
-          <h3>從 LLM API 到 Agent：系統介面與迴圈設計</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>官方文件只給 happy path —— 真串起來才發現無狀態計費、<code>tool_call_id</code> 因果配對、while 迴圈熔斷與路徑沙盒都得自己踩過。</dd>
+          <!-- ============ HW7 ============ -->
+          <article class="card" id="proj-hw7" data-category="tool" data-open-modal="hw7">
+            <div class="card-top">
+              <span class="card-id">HW7</span>
+              <span class="card-cat">工具與底層</span>
             </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>純靜態離線 PWA 技術書，用一個極簡 Python 專案貫穿全書，每個環節都附嵌入式步進除錯器可直接看原始 OpenAI JSON。</dd>
+            <h3>html-block-assembler</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>靜態網站想共用 Navbar／Footer，卻得為此導入 React／Vite；不導入就變成改一處要手動改 20 頁。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>建置期把區塊檔組裝成完整網頁，零框架門檻，輸出直接落在根目錄，資源路徑完全不用改。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">Node.js 18+</span><span class="tag">node-html-parser</span><span class="tag">npm CLI</span>
             </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">Vanilla JS (ES Module)</span><span class="tag">PWA / Service Worker</span><span class="tag">Function Calling</span><span class="tag">Agent Loop</span>
-          </div>
-          <div class="card-meta">7 章 + 附錄 · 55 行零框架最小 Agent · 100% 離線 PWA</div>
-          <div class="card-actions">
-            <a class="btn primary sm" href="./HW08-/index.html" target="_blank" rel="noopener noreferrer">閱讀技術書 ↗</a>
-            <button class="btn ghost sm" type="button" data-open-modal="hw8">快速摘要</button>
-            <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW08-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+            <div class="card-meta">已發佈 npm 套件 · 巢狀引用／slot／循環防護</div>
+            <div class="card-actions">
+              <a class="btn primary sm" href="./demos/hw7-assembler.html">互動演示 →</a>
+              <button class="btn ghost sm" type="button" data-open-modal="hw7">快速摘要</button>
+              <a class="btn ghost sm" href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npm ↗</a>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
 
-        <!-- ============ POS ============ -->
-        <article class="card" data-category="web" data-open-modal="pos">
-          <div class="card-top">
-            <span class="card-id">POS</span>
-            <span class="card-cat">Web 與系統</span>
-          </div>
-          <h3>Cloudflare POS ＆ Online Ordering System</h3>
-          <dl class="ps">
-            <div class="ps-row ps-pain">
-              <dt>解決的痛點</dt>
-              <dd>本機開發好好的，一部署到 Worker 就壞 —— 因為 <code>workerd</code> 根本沒有檔案系統，圖片無處可放。</dd>
+          <!-- ============ HW8 ============ -->
+          <article class="card" id="proj-hw8" data-category="ai" data-open-modal="hw8">
+            <div class="card-top">
+              <span class="card-id">HW8</span>
+              <span class="card-cat">AI 與機器人</span>
             </div>
-            <div class="ps-row ps-solution">
-              <dt>核心解法</dt>
-              <dd>用 <code>FileStorage</code> 介面統一兩種儲存：本機寫磁碟、雲端寫 D1 base64，同一份 <code>src/</code> 不改一行。</dd>
+            <h3>從 LLM API 到 Agent：系統介面與迴圈設計</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>官方文件只給 happy path —— 真串起來才發現無狀態計費、<code>tool_call_id</code> 因果配對、while 迴圈熔斷與路徑沙盒都得自己踩過。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>純靜態離線 PWA 技術書，用一個極簡 Python 專案貫穿全書，每個環節都附嵌入式步進除錯器可直接看原始 OpenAI JSON。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">Vanilla JS (ES Module)</span><span class="tag">PWA / Service Worker</span><span class="tag">Function Calling</span><span class="tag">Agent Loop</span>
             </div>
-          </dl>
-          <div class="tags">
-            <span class="tag">Hono (Workers)</span><span class="tag">Cloudflare D1</span><span class="tag">React</span><span class="tag">Node.js</span>
-          </div>
-          <div class="card-meta">已上雲 Live Demo · v1.2.0 · 4 級角色權限 · 5 個冪等 D1 遷移檔</div>
-          <div class="card-actions">
-            <a class="btn primary sm" href="https://pos-api.s111410545.workers.dev/order" target="_blank" rel="noopener noreferrer">Live Demo ↗</a>
-            <button class="btn ghost sm" type="button" data-open-modal="pos">快速摘要</button>
-            <a class="btn ghost sm" href="https://github.com/se-111410545/cloudflare_web" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          </div>
-        </article>
+            <div class="card-meta">7 章 + 附錄 · 55 行零框架最小 Agent · 100% 離線 PWA</div>
+            <div class="card-actions">
+              <a class="btn primary sm" href="./HW08-/index.html" target="_blank" rel="noopener noreferrer">閱讀技術書 ↗</a>
+              <button class="btn ghost sm" type="button" data-open-modal="hw8">快速摘要</button>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW08-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
 
+          <!-- ============ POS ============ -->
+          <article class="card" id="proj-pos" data-category="web" data-open-modal="pos">
+            <div class="card-top">
+              <span class="card-id">POS</span>
+              <span class="card-cat">Web 與系統</span>
+            </div>
+            <h3>Cloudflare POS ＆ Online Ordering System</h3>
+            <dl class="ps">
+              <div class="ps-row ps-pain">
+                <dt>解決的痛點</dt>
+                <dd>本機開發好好的，一部署到 Worker 就壞 —— 因為 <code>workerd</code> 根本沒有檔案系統，圖片無處可放。</dd>
+              </div>
+              <div class="ps-row ps-solution">
+                <dt>核心解法</dt>
+                <dd>用 <code>FileStorage</code> 介面統一兩種儲存：本機寫磁碟、雲端寫 D1 base64，同一份 <code>src/</code> 不改一行。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">Hono (Workers)</span><span class="tag">Cloudflare D1</span><span class="tag">React</span><span class="tag">Node.js</span>
+            </div>
+            <div class="card-meta">已上雲 Live Demo · v1.2.0 · 4 級角色權限 · 5 個冪等 D1 遷移檔</div>
+            <div class="card-actions">
+              <a class="btn primary sm" href="https://pos-api.s111410545.workers.dev/order" target="_blank" rel="noopener noreferrer">Live Demo ↗</a>
+              <button class="btn ghost sm" type="button" data-open-modal="pos">快速摘要</button>
+              <a class="btn ghost sm" href="https://github.com/se-111410545/cloudflare_web" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
+
+        </div>
       </div>
     </div>
   </section>
