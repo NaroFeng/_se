@@ -102,7 +102,7 @@
         { v: "2 組", k: "Submodule 實作倉庫：git-examples / my-fork-examples" }
       ],
       links: [
-        { label: "開啟教學網頁 →", href: "./HW04-github/git-examples/index.html", primary: true },
+        { label: "開啟教學網頁 →", href: "https://se-111410545.github.io/git-examples/", primary: true },
         { label: "Fork 實作倉庫 ↗", href: "https://github.com/NaroFeng/git-examples" },
         { label: "課程目錄 ↗", href: "https://github.com/NaroFeng/_se/tree/main/HW04-github" }
       ]
