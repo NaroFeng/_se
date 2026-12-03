@@ -14,7 +14,9 @@
   var NODE_DESKTOP = 38, NODE_MOBILE = 18;
   /* 節點透明度 0.50~0.78、半徑 2.4~4.2px、牽引 9px、受牽引 +1px */
   var ALPHA_MIN = 0.50, ALPHA_MAX = 0.78, NODE_R_MIN = 2.4, NODE_R_MAX = 4.2;
-  var PULL_MAX = 9, DRIFT = 5, HOT_GROW = 1.0;
+  var PULL_MAX = 9, DRIFT = 5, HOT_GROW = 1.0, EDGE_MARGIN = 24;
+  /* 單向主流漂移速度（向右微偏上），各節點保留些微流速差異 */
+  var DRIFT_VX_MIN = 0.22, DRIFT_VX_MAX = 0.42, DRIFT_VY_MIN = -0.14, DRIFT_VY_MAX = 0.04;
   /* 連線 135px/0.32/1.15px、滑鼠端 180px/0.58/1.5px、光暈 28px/0.14 */
   var LINK_DISTANCE = 135, LINK_ALPHA = 0.32, LINK_WIDTH = 1.15;
   var MOUSE_RADIUS = 180, MOUSE_LINK_ALPHA = 0.58, MOUSE_LINK_WIDTH = 1.5;
@@ -46,7 +48,9 @@
         r: NODE_R_MIN + Math.random() * (NODE_R_MAX - NODE_R_MIN),
         c: PALETTE[i % PALETTE.length],
         a: ALPHA_MIN + Math.random() * (ALPHA_MAX - ALPHA_MIN),
-        ph: Math.random() * Math.PI * 2, dx: 0, dy: 0, mx: 0, my: 0, hot: 0
+        ph: Math.random() * Math.PI * 2, dx: 0, dy: 0, mx: 0, my: 0, hot: 0,
+        vx: DRIFT_VX_MIN + Math.random() * (DRIFT_VX_MAX - DRIFT_VX_MIN),
+        vy: DRIFT_VY_MIN + Math.random() * (DRIFT_VY_MAX - DRIFT_VY_MIN)
       });
     }
   }
@@ -75,9 +79,12 @@
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, GLOW_RADIUS, 0, Math.PI * 2); ctx.fill();
     }
 
-    /* 節點微幅漂移 + 滑鼠牽引位移 */
+    /* 節點單向漂移（邊界無縫循環）+ 微幅擺動 + 滑鼠牽引位移 */
     for (i = 0; i < nodes.length; i++) {
       n = nodes[i];
+      if (!reduced) { n.x += n.vx; n.y += n.vy; }
+      if (n.x > width + EDGE_MARGIN) { n.x = -EDGE_MARGIN; } else if (n.x < -EDGE_MARGIN) { n.x = width + EDGE_MARGIN; }
+      if (n.y > height + EDGE_MARGIN) { n.y = -EDGE_MARGIN; } else if (n.y < -EDGE_MARGIN) { n.y = height + EDGE_MARGIN; }
       n.dx = Math.cos(t * 0.26 + n.ph) * DRIFT;
       n.dy = Math.sin(t * 0.21 + n.ph * 1.4) * DRIFT;
       n.mx = 0; n.my = 0; n.hot = 0;
@@ -95,15 +102,13 @@
     for (i = 0; i < nodes.length; i++) {
       for (j = i + 1; j < nodes.length; j++) {
         a = nodes[i]; b = nodes[j];
-        dx = (a.x + a.dx + a.mx) - (b.x + b.dx + b.mx);
-        dy = (a.y + a.dy + a.my) - (b.y + b.dy + b.my);
+        dx = (a.x + a.dx + a.mx) - (b.x + b.dx + b.mx); dy = (a.y + a.dy + a.my) - (b.y + b.dy + b.my);
         d = Math.sqrt(dx * dx + dy * dy);
         if (d < LINK_DISTANCE) {
           al = (1 - d / LINK_DISTANCE) * LINK_ALPHA;
           ctx.strokeStyle = 'rgba(' + a.c + ',' + al.toFixed(3) + ')';
           ctx.lineWidth = LINK_WIDTH; ctx.beginPath();
-          ctx.moveTo(a.x + a.dx + a.mx, a.y + a.dy + a.my);
-          ctx.lineTo(b.x + b.dx + b.mx, b.y + b.dy + b.my);
+          ctx.moveTo(a.x + a.dx + a.mx, a.y + a.dy + a.my); ctx.lineTo(b.x + b.dx + b.mx, b.y + b.dy + b.my);
           ctx.stroke();
         }
       }
