@@ -1,79 +1,87 @@
 # 履歷問卷蒐集系統 (Resume Survey System)
 
-極簡、可測試的履歷問卷蒐集系統。填表 → 驗證 → 上傳大頭照 → 寫入 SQLite → 卡片列表動態更新。
+> 現代軟體工程 · HW6 · 以 **FastAPI + 原生 SQLite3 + 原生前端** 打造的極簡可測試 Web 系統：填表 → 驗證 → UUID4 上傳大頭照 → 寫入 SQLite → 卡片列表免重整動態更新，並附 **Unit / Web API / E2E 三層自動化測試（43 函式 / 97 案例 / 94% 覆蓋率）**。
 
-> 現代軟體工程 · HW6 · 以 FastAPI + SQLite3 + 原生前端，打造並以三層自動化測試完整護航的極簡 Web 系統
+> 完整架構圖、詳細功能畫面導覽與專題說明請見外層 [HW06-/README.md](../README.md)。
 
 ---
 
-## 一、快速開始
+## 一、快速開始（本機啟動）
 
 ```bash
 cd resume-survey-app
 
-# 安裝依賴
+# 安裝相依套件
 python -m pip install -r requirements.txt
-python -m playwright install chromium      # 只有跑 E2E 測試時才需要
+python -m playwright install chromium      # 僅執行 E2E 測試時需要
 
-# 啟動服務
+# 啟動本機伺服器
 python -m uvicorn app.main:app --reload
 ```
 
 | 網址 | 說明 |
 |---|---|
-| <http://127.0.0.1:8000/> | 履歷問卷填寫頁（表單 + 已提交卡片列表） |
-| <http://127.0.0.1:8000/test-docs> | **測試架構與案例說明專頁** |
-| <http://127.0.0.1:8000/docs> | Swagger UI（自動產生的 API 文件） |
+| <http://127.0.0.1:8000/> | 履歷問卷填寫頁（左表單 + 右已提交卡片列表） |
+| <http://127.0.0.1:8000/test-docs> | **測試架構、案例對照與互動式測試控制台專頁** |
+| <http://127.0.0.1:8000/docs> | Swagger UI（FastAPI 自動產生之 API 文件） |
 
 ---
 
-## 二、檔案結構
+## 二、實機畫面預覽
+
+| 首頁表單與動態卡片列表 | 互動式測試控制台（Live Web Runner） |
+|---|---|
+| ![成功提交與動態卡片列表](../docs/screenshots/03-home-submitted-cards.png) | ![互動式測試控制台](../docs/screenshots/05-test-docs-console.png) |
+
+---
+
+## 三、檔案結構
 
 ```text
 resume-survey-app/
 ├── app/
 │   ├── __init__.py
-│   ├── main.py            # FastAPI 進入點、路由與靜態檔案掛載
-│   ├── database.py        # SQLite 連線與初始化表結構
-│   └── validators.py      # 獨立的商業邏輯驗證函式 (供 Unit Test 測試)
+│   ├── main.py            # FastAPI 工廠 (create_app)、頁面與 API 路由、測試執行器
+│   ├── database.py        # 原生 sqlite3 連線與 submissions 資料表操作
+│   └── validators.py      # 零框架相依純函式驗證與 UUID4 安全檔名產生器
 ├── static/
-│   ├── index.html         # 履歷問卷填寫與已提交列表頁
-│   └── test-docs.html     # 測試架構、邏輯與案例介紹專頁
-├── uploads/               # 存放上傳的圖片 (需自動建立，加入 .gitkeep)
-├── data/                  # 存放 SQLite 資料庫檔案 (resume.db)
+│   ├── index.html         # 履歷問卷填寫與已提交卡片列表頁
+│   └── test-docs.html     # 測試金字塔、互動控制台、43 函式案例對照表與執行指南
+├── uploads/               # 存放上傳圖片（本機自動建立，僅保留 .gitkeep）
+├── data/                  # 存放 SQLite 資料庫檔案 data/resume.db（不進版控）
 ├── tests/
-│   ├── conftest.py        # Pytest fixtures (包含測試用 DB 與環境隔離)
-│   ├── test_unit.py       # 單元測試
-│   ├── test_api.py        # 系統/API 測試
-│   └── test_e2e.py        # Playwright E2E 測試
-└── requirements.txt
+│   ├── conftest.py        # Pytest fixtures（環境隔離、tmp_path 沙盒、Mock PNG、E2E live_server）
+│   ├── test_unit.py       # Layer 1：單元測試（13 函式 / 67 案例）
+│   ├── test_api.py        # Layer 2：Web API 測試（21 函式 / 21 案例）
+│   └── test_e2e.py        # Layer 3：Playwright E2E 測試（9 函式 / 9 案例）
+├── requirements.txt
+└── README.md
 ```
 
 ---
 
-## 三、API 規格
+## 四、API 規格
 
 | 方法 | 路徑 | 說明 | 回應 |
 |---|---|---|---|
-| `GET` | `/` | 履歷問卷填寫頁 | `static/index.html` |
-| `GET` | `/test-docs` | 測試說明專頁（內含互動式測試控制台） | `static/test-docs.html` |
-| `POST` | `/api/submissions` | 送出履歷問卷（multipart/form-data） | `201` + 該筆資料 JSON |
-| `GET` | `/api/submissions` | 取得所有履歷問卷 | `200` + JSON 陣列 |
-| `POST` | `/api/run-tests` | **開發者工具**：執行測試套件並回傳輸出 | `200` + 執行結果 JSON |
+| `GET` | `/` | 履歷問卷填寫頁 | `200` (`static/index.html`) |
+| `GET` | `/test-docs` | 測試說明專頁（內含互動式測試控制台） | `200` (`static/test-docs.html`) |
+| `POST` | `/api/submissions` | 送出履歷問卷（`multipart/form-data`） | `201` + 該筆資料 JSON |
+| `GET` | `/api/submissions` | 取得所有履歷問卷（依 `id DESC` 最新在前） | `200` + JSON 陣列 |
+| `POST` | `/api/run-tests` | **開發者工具**：在沙盒中執行指定測試套件 | `200` + 執行結果 JSON |
 
-`POST /api/submissions` 欄位：`name`、`email`、`role`、`experience_years`、`bio`（選填）、`avatar`（檔案）。
-
-驗證失敗回傳 `400 Bad Request`；必要欄位未提供回傳 `422`。
+- `POST /api/submissions` 欄位：`name`、`email`、`role`、`experience_years`、`bio`（選填，預設 `""`）、`avatar`（檔案）。
+- 商業規則驗證失敗回傳 `400 Bad Request`；必要欄位未提供回傳 `422 Unprocessable Entity`。
 
 ### `POST /api/run-tests`（開發者專用）
 
-讓網頁上的按鈕可以直接執行測試。Request body：
+Request body：
 
 ```json
 { "suite": "unit" | "api" | "e2e" | "e2e_headed" | "all" }
 ```
 
-| suite | 實際執行的指令 |
+| `suite` | 實際執行的指令 |
 |---|---|
 | `unit` | `python -m pytest -v --tb=short tests/test_unit.py` |
 | `api` | `python -m pytest -v --tb=short tests/test_api.py` |
@@ -83,79 +91,76 @@ resume-survey-app/
 
 回應欄位：`suite`、`command`、`returncode`、`passed`、`timed_out`、`duration_seconds`、`stdout`、`stderr`。
 
-> ⚠️ 此端點會在專案根目錄啟動 pytest 子行程，屬於**開發工具**，正式環境請勿對外開放。
+> ⚠️ 此端點會在專案根目錄啟動 `pytest` 子行程，屬於**開發工具**，正式環境請勿對外開放。
 > 執行時子行程的 `RESUME_DB_PATH` / `RESUME_UPLOAD_DIR` 會被覆寫成一次性暫存資料夾，
-> 且以 `RESUME_RUN_TESTS_ACTIVE` 標記以防止「測試再觸發測試」的無限遞迴。
+> 並以 `RESUME_RUN_TESTS_ACTIVE=1` 攔截巢狀遞迴呼叫（回傳 `409 Conflict`）。
 
 ---
 
-## 四、資料表 Schema
+## 五、資料表 Schema 與驗證規則
+
+### SQLite Schema（`app/database.py`）
 
 ```sql
-CREATE TABLE submissions (
-    id               INTEGER PRIMARY KEY AUTOINCREMENT,
-    name             TEXT    NOT NULL,
-    email            TEXT    NOT NULL,
-    role             TEXT    NOT NULL,
-    experience_years INTEGER NOT NULL,
-    bio              TEXT,
-    avatar_path      TEXT    NOT NULL,
-    created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS submissions (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    name              TEXT    NOT NULL,
+    email             TEXT    NOT NULL,
+    role              TEXT    NOT NULL,
+    experience_years  INTEGER NOT NULL,
+    bio               TEXT,
+    avatar_path       TEXT    NOT NULL,
+    created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 ```
 
+### 純函式驗證（`app/validators.py`）
+
+- `validate_email(email)`：單一 `@`、無空白、至少 2 碼 TLD。
+- `validate_experience(years)`：嚴格 `int`（排除 `bool`），`0 <= years <= 50`。
+- `validate_image_extension(filename)`：以最後一段副檔名比對白名單 `{.jpg, .jpeg, .png, .webp}`（不分大小寫）。
+- `generate_safe_filename(original_filename)`：UUID4 取代主檔名並保留小寫副檔名（無副檔名兜底 `.bin`），防止路徑穿越與同名覆蓋。
+
 ---
 
-## 五、測試
+## 六、自動化測試與實測結果
 
 ```bash
-# 三層一次跑完
-pytest -v
+# 三層一次跑完（含覆蓋率）
+python -m pytest -v --cov=app --cov-report=term-missing
 
 # 分層執行
-pytest tests/test_unit.py -v     # Layer 1：純函式，數毫秒
-pytest tests/test_api.py  -v     # Layer 2：HTTP 契約，毫秒級
-pytest tests/test_e2e.py  -v     # Layer 3：瀏覽器旅程，秒級
+python -m pytest tests/test_unit.py -v     # Layer 1：純函式（67 cases）
+python -m pytest tests/test_api.py  -v     # Layer 2：HTTP 契約（21 cases）
+python -m pytest tests/test_e2e.py  -v     # Layer 3：Chromium 瀏覽器旅程（9 cases）
 ```
 
-| 層級 | 測試檔 | 測試函式數 | 依賴 DB | 依賴網路 |
-|---|---|---|---|---|
-| Unit | `tests/test_unit.py` | 13 | 否 | 否 |
-| Web API | `tests/test_api.py` | 21 | 是（沙盒 DB） | 否（in-process） |
-| E2E | `tests/test_e2e.py` | 9 | 是（沙盒 DB） | 是（僅 localhost） |
+| 層級 | 測試檔 | 測試函式數 | 參數化案例數 | 依賴 DB | 依賴網路 | 實測結果 |
+|---|---|---:|---:|---|---|---|
+| Unit | `tests/test_unit.py` | 13 | 67 | 否 | 否 | ✅ 67/67 |
+| Web API | `tests/test_api.py` | 21 | 21 | 是（沙盒 DB） | 否（in-process） | ✅ 21/21 |
+| E2E | `tests/test_e2e.py` | 9 | 9 | 是（沙盒 DB） | 是（僅 `127.0.0.1`） | ✅ 9/9 |
 
-完整案例對照表請見 <http://127.0.0.1:8000/test-docs>。
+> 實測統計：**97 passed, 0 failed**，後端 `app/` 整體語句覆蓋率 **94%**（`database.py`、`validators.py` 皆 100%）。詳細案例對照表與互動式執行器請見 <http://127.0.0.1:8000/test-docs>。
 
-### 互動式測試控制台
+![三層自動化測試實測報告](../docs/screenshots/07-pytest-results.png)
 
-`/test-docs` 頁面提供兩種貼心功能：
+### 測試隔離機制
 
-1. **Terminal 快速指令中心** — 6 個精確的 `python -m pytest` 指令，點一下即可複製到剪貼簿
-   （含「有頭慢動作觀看 E2E 自動填表」與「開啟 Playwright Trace Viewer」）。
-2. **網頁即時測試執行器** — 5 個按鈕直接在本頁執行測試，結果以模擬終端機完整呈現，
-   並附綠燈／紅燈狀態徽章與總耗時。
-
-### 測試隔離
-
-測試**絕對不會**寫入正式的 `data/resume.db` 與 `uploads/`：
-
-* API 測試透過 `tmp_path` fixture 取得專屬的沙盒資料庫與上傳目錄。
-* E2E 測試在 `tmp_path_factory` 下啟動獨立 uvicorn 子行程，並以
-  `RESUME_DB_PATH` / `RESUME_UPLOAD_DIR` 環境變數指向沙盒。
-* `conftest.py` 在 `import app.main` **之前**設定環境變數，避免模組層級的
-  `app = create_app()` 碰到正式路徑。
-* 網頁執行器 `/api/run-tests` 另外再包一層：子行程的 DB 與上傳目錄會被導向
-  `tempfile.TemporaryDirectory()`，執行完即刪除。
+- API 測試透過 `tmp_path` fixture 取得獨立的沙盒 DB 與上傳目錄。
+- E2E 測試透過 `tmp_path_factory` 啟動獨立 `uvicorn` 子行程，以 `RESUME_DB_PATH` / `RESUME_UPLOAD_DIR` 指向沙盒。
+- `conftest.py` 在 `import app.main` **之前**設定環境變數，確保模組初始化不碰正式路徑。
+- `POST /api/run-tests` 另以 `tempfile.TemporaryDirectory()` 隔離子行程儲存路徑，執行後自動清除。
 
 ---
 
-## 六、技術棧
+## 七、技術棧
 
 | 層級 | 技術 |
 |---|---|
-| 前端 | HTML5 / Tailwind CSS (CDN) / 原生 JavaScript (Fetch API) |
-| 後端 | Python 3.10+ / FastAPI / 原生 `sqlite3` |
-| 測試 | pytest / httpx (TestClient) / Playwright (pytest-playwright) |
+| 前端 | HTML5 / Tailwind CSS (CDN + 內建離線備援樣式) / 原生 JavaScript (Fetch API) |
+| 後端 | Python 3.10+ / FastAPI / Uvicorn / `python-multipart` / 原生 `sqlite3` |
+| 測試 | pytest / httpx (`TestClient`) / Playwright (`pytest-playwright`) / `pytest-cov` |
 
 ---
 

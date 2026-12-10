@@ -7,24 +7,35 @@
   <meta name="description" content="履歷問卷蒐集系統的三層自動化測試：Unit、Web API、E2E 的測試邊界、案例對照表與執行指南。" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ink: { 50: '#f6f7f9', 100: '#eceef2', 200: '#d5dae3', 300: '#b9c1d0', 700: '#39415a', 900: '#171b26' },
-            brand: { 50: '#eef4ff', 100: '#d9e6ff', 500: '#3b6fe0', 600: '#2f5cc6', 700: '#25499e' }
-          },
-          fontFamily: { mono: ['ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'] }
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ink: { 50: '#f6f7f9', 100: '#eceef2', 200: '#d5dae3', 300: '#b9c1d0', 700: '#39415a', 900: '#171b26' },
+              brand: { 50: '#eef4ff', 100: '#d9e6ff', 500: '#3b6fe0', 600: '#2f5cc6', 700: '#25499e' }
+            },
+            fontFamily: { mono: ['ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'] }
+          }
         }
-      }
-    };
+      };
+    }
   </script>
   <style>
     :root { color-scheme: light; }
-    body { font-family: ui-sans-serif, system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: #f6f7f9; color: #171b26; font-family: ui-sans-serif, system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    header.sticky { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #d5dae3; }
+    footer.bg-white { background: #fff; }
     .shell { max-width: 1120px; margin: 0 auto; padding: 0 1rem; }
-    .nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid #e3e7ee; }
-    .brand { font-weight: 700; font-size: 1.05rem; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; }
+    .brand { font-weight: 700; font-size: 1.05rem; color: #171b26; text-decoration: none; }
+    .stats-row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+    .mb-2 { margin-bottom: .5rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .mb-8 { margin-bottom: 2rem; }
+    .mt-1 { margin-top: .25rem; }
+    .mt-8 { margin-top: 2rem; }
     .navlinks { display: flex; gap: 1rem; font-size: .9rem; }
     .navlinks a { color: #39415a; text-decoration: none; }
     .navlinks a.active, .navlinks a:hover { color: #2f5cc6; font-weight: 600; }
@@ -33,7 +44,7 @@
     .hero h1 { margin: .35rem 0 .6rem; font-size: 2rem; letter-spacing: .01em; }
     .hero p { margin: 0; color: #566; max-width: 70ch; line-height: 1.75; }
     .eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #2f5cc6; }
-    .section { padding: 1.5rem 0 .5rem; }
+    .section { padding: 1.5rem 0 .5rem; scroll-margin-top: 72px; }
     .section > h2 { font-size: 1.35rem; margin: 0 0 .35rem; }
     .section > .lead { color: #566; font-size: .92rem; line-height: 1.75; margin: 0 0 1.25rem; max-width: 80ch; }
     .pyramid { display: flex; flex-direction: column; align-items: center; gap: .75rem; }
@@ -52,13 +63,13 @@
       .layer-unit { width: 100%; }
     }
     .tablewrap { overflow-x: auto; border: 1px solid #e3e7ee; border-radius: 12px; background: #fff; }
-    table { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 760px; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 760px; table-layout: fixed; }
     thead th { background: #f6f7f9; text-align: left; font-weight: 700; color: #39415a; padding: .65rem .8rem; border-bottom: 1px solid #e3e7ee; white-space: nowrap; }
-    tbody td { padding: .65rem .8rem; border-bottom: 1px solid #eef0f4; vertical-align: top; color: #3f4657; }
+    tbody td { padding: .65rem .8rem; border-bottom: 1px solid #eef0f4; vertical-align: top; color: #3f4657; overflow-wrap: anywhere; word-break: break-word; }
     tbody tr:last-child td { border-bottom: 0; }
     tbody tr:hover { background: #fbfcfe; }
-    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .82em; background: #f1f3f7; border-radius: 5px; padding: .1rem .35rem; color: #25499e; }
-    .fn { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .8rem; color: #171b26; font-weight: 600; }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .82em; background: #f1f3f7; border-radius: 5px; padding: .1rem .35rem; color: #25499e; overflow-wrap: anywhere; }
+    .fn { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .8rem; color: #171b26; font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
     .filetag { display: inline-block; font-size: .7rem; font-weight: 700; letter-spacing: .06em; padding: .12rem .5rem; border-radius: 6px; background: #eef4ff; color: #25499e; border: 1px solid #b8d0fb; }
     .console { background: #171b26; color: #e6e9f0; border-radius: 12px; padding: 1rem 1.1rem; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .84rem; line-height: 1.85; overflow-x: auto; }
     .console .c { color: #7dd3a0; }
@@ -139,7 +150,7 @@
         <strong>Web API</strong> 驗證 HTTP 合約與資料持久化、最下層 <strong>Unit</strong> 鎖定純業務規則。
         每一層都有明確的測試邊界，愈上層愈昂貴、愈慢、但涵蓋面愈廣；愈下層愈輕快、執行愈快、錯誤回饋愈精準。
       </p>
-      <div class="flex flex-wrap gap-3 mt-5">
+      <div class="stats-row flex flex-wrap gap-3 mt-5">
         <div class="stat"><b class="count">13</b><span>Unit 測試函式</span></div>
         <div class="stat"><b class="count">21</b><span>Web API 測試函式</span></div>
         <div class="stat"><b class="count">9</b><span>E2E 測試函式</span></div>

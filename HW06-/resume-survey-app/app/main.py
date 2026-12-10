@@ -223,6 +223,7 @@ def create_app(
                     command,
                     cwd=str(BASE_DIR),
                     env=env,
+                    stdin=subprocess.DEVNULL,
                     capture_output=True,
                     text=True,
                     encoding="utf-8",

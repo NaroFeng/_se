@@ -1,43 +1,48 @@
 # SynapseBrain — Personal Context Compiler & Local Memory Graph
 
-🔙 [HW3 作業說明](../README.md)
+🔙 [HW3 完整中文說明與系統架構導覽](../README.md)
 
-Single-user knowledge-graph app: nodes/edges in local SQLite, offline chat via
-Ollama, a compiler that turns top-weighted nodes into an external prompt
-(for Gemini/Claude), and an ingestion pipeline that parses
-` ```brain-update ` JSON blocks back into the graph.
+Single-user local knowledge-graph web app built with **FastAPI + SQLite + zero-build Vanilla ES Modules (`force-graph` v1.52.0)** and optional **Ollama** integration. It implements a three-step memory loop: store weighted nodes/edges in SQLite, compile top-weighted (or focus-pinned) nodes into an external system prompt for Gemini/Claude, and ingest ` ```brain-update ` JSON payloads back into the live graph with event-driven weight decay.
+
+![SynapseBrain 記憶圖譜介面](../docs/screenshots/01-overview-graph.png)
+
+---
 
 ## Directory structure
 
 ```text
 synapse-brain/
-├── main.py       # FastAPI server, endpoints, static hosting
-├── database.py   # SQLite helpers (nodes/edges CRUD, graph queries)
-├── compiler.py   # compile_prompt + brain-update regex ingestion engine
+├── main.py              # FastAPI server, REST/SSE endpoints, dynamic port, Ollama integration
+├── database.py          # SQLite helpers (nodes/edges CRUD, event-driven decay, demo seed)
+├── compiler.py          # compile_prompt + defensive brain-update parser & ingest engine
 ├── static/
-│   ├── index.html
-│   ├── app.js
-│   └── style.css
+│   ├── index.html       # Single-page UI (graph canvas + 3-tab right panel)
+│   ├── app.js           # Zero-build ES module (Force-Graph rendering, roles, SSE, commands)
+│   ├── style.css        # Dark theme layout & styles
+│   └── force-graph.min.js # Bundled vasturiano/force-graph v1.52.0 (CDN fallback if missing)
 ├── tests/
-│   └── test_brain.py
+│   ├── __init__.py
+│   └── test_brain.py    # 38 pytest test cases (isolated via tmp_path)
 ├── requirements.txt
 └── README.md
 ```
+
+---
 
 ## Setup & run
 
 ```powershell
 cd synapse-brain
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python main.py          # serves http://127.0.0.1:8800 (see "Dynamic port" below)
 ```
 
 ### Dynamic port
 
 The server picks the first free port starting at **8800** and scanning up to
-**8820**, so it never fights Ollama (`11434`), Docker or WSL port relays for
-`8000`/`8080`. The port it actually bound is printed on startup and written to
-a `.port` file in this directory, so scripts and CI do not have to guess:
+**8820** (without `SO_REUSEADDR` so Windows probes accurately), avoiding conflicts
+with Ollama (`11434`), Docker, or WSL port relays. The bound port is printed on
+startup and recorded in `.port`:
 
 ```powershell
 python main.py
@@ -47,164 +52,118 @@ $port = Get-Content .port
 Invoke-RestMethod "http://127.0.0.1:$port/api/graph"
 ```
 
-Override the starting point with `$env:SYNAPSE_PORT` (e.g. `$env:SYNAPSE_PORT=9000`).
-A non-numeric value falls back to the `8800` default. Both `.port` and
-`synapse.db` are git-ignored.
+Override the starting port with `$env:SYNAPSE_PORT` (e.g. `$env:SYNAPSE_PORT=9000`);
+non-numeric values fall back to `8800`. Both `.port` and `synapse.db` are local runtime files.
 
-Optional: local LLM via Ollama (falls back to a mock reply if unreachable):
+### Optional: local LLM via Ollama
+
+If Ollama is not running, the app stays fully usable for graph management, prompt compilation, ingest sync, and slash commands, and `/api/local-chat*` gracefully falls back to a Traditional Chinese mock reply.
 
 ```powershell
 ollama serve
 ollama pull llama3:8b
-# $env:OLLAMA_MODEL="qwen2.5:7b"  # to switch models
+# $env:OLLAMA_MODEL="qwen2.5:1.5b"  # faster on CPU
 ```
 
-DB file: `./synapse.db` (override with `$env:SYNAPSE_DB="path\to\other.db"`).
+DB file defaults to `./synapse.db` (override with `$env:SYNAPSE_DB="path\to\other.db"`).
 
 ### Environment variables
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `SYNAPSE_PORT` | `8800` | First port to try; auto-increments up to `+20` if busy |
-| `SYNAPSE_DB` | `./synapse.db` | SQLite file path |
+| `SYNAPSE_PORT` | `8800` | First port to try; auto-increments up to `+20` (`8800–8820`) if busy |
+| `SYNAPSE_DB` | `./synapse.db` | SQLite database file path |
 | `OLLAMA_URL` | `http://localhost:11434` | Ollama base URL |
 | `OLLAMA_MODEL` | `llama3:8b` | Model tag |
-| `OLLAMA_AUTOSTART` | `1` | Start `ollama serve` on boot if unreachable |
-| `OLLAMA_AUTOPULL` | `0` | Pull the model in the background if missing |
-| `OLLAMA_UNLOAD_AFTER_CHAT` | `0` | Unload the model from RAM after each chat |
-| `OLLAMA_TEMPERATURE` | `0.3` | Sampling temperature |
-| `CHAT_MEMORY_LIMIT` | `8` | Top-weighted nodes injected into each system prompt |
+| `OLLAMA_AUTOSTART` | `1` | Start `ollama serve` on boot if unreachable (`0` disables) |
+| `OLLAMA_AUTOPULL` | `0` | Pull missing model in the background (`0` only logs instructions) |
+| `OLLAMA_UNLOAD_AFTER_CHAT` | `0` | Unload the model from RAM (`keep_alive: 0`) after each chat |
+| `OLLAMA_TEMPERATURE` | `0.3` | Sampling temperature (clamped to `0.0–2.0`) |
+| `OLLAMA_SYSTEM` | Built-in zh-TW persona | Override default chat system persona |
+| `CHAT_MEMORY_LIMIT` | `8` | Top-weighted nodes injected into each chat system prompt (max `20`) |
 | `EXTRACT_TIMEOUT` | `180` | Seconds allowed for the post-chat memory extraction pass |
-| `EXTRACT_MAX_TOKENS` | `400` | Cap on tokens generated during extraction (it only needs a small JSON) |
-| `EXTRACT_KEEPALIVE` | `10` | Seconds between `busy` frames while extraction runs |
+| `EXTRACT_MAX_TOKENS` | `400` | `num_predict` token cap for the extraction JSON pass |
+| `EXTRACT_KEEPALIVE` | `10` | Seconds between `{"busy": "..."}` SSE frames while extraction runs |
 
-## API docs
+---
 
-Interactive docs at `http://127.0.0.1:<port>/docs` (FastAPI auto-OpenAPI),
-where `<port>` is the number in `.port`.
+## REST & SSE API
 
-| Method | Endpoint | Body | Description |
+Interactive OpenAPI docs at `http://127.0.0.1:<port>/docs` (where `<port>` is recorded in `.port`).
+
+| Method | Endpoint | Body / Query | Description |
 |---|---|---|---|
-| GET | `/api/health` | — | status + Ollama reachability / model presence |
-| GET | `/api/graph` | — | `{ nodes, edges }` for Vis-Network |
-| POST | `/api/nodes` | `{id, label?, category?, weight?, summary?}` | create/update node |
-| POST | `/api/nodes/:id/boost` | `?amount=0.5` | increment (clamped 0.1–10), then decay others |
-| DELETE | `/api/nodes/:id` | — | remove node + adjacent edges |
-| POST | `/api/edges` | `{source, target, relation?, strength?}` | connect nodes |
-| POST | `/api/seed-demo` | — | write the sample graph (idempotent merge) |
-| POST | `/api/local-chat` | `{message, remember?}` | proxy to Ollama `/api/generate` (mock fallback) |
-| POST | `/api/local-chat-stream` | `{message, remember?}` | SSE token stream; last frame carries `memory` |
-| POST | `/api/compile-prompt` | `{focus_topic?, limit?}` | compiled external system prompt |
-| POST | `/api/ingest` | `{text}` | parse ` ```brain-update ` blocks, apply to SQLite |
+| `GET` | `/` | — | Serves `static/index.html` |
+| `GET` | `/api/health` | — | Service status + Ollama reachability / version / model presence |
+| `GET` | `/api/graph` | — | `{ nodes, edges }` for the Force-Graph canvas |
+| `POST` | `/api/nodes` | `{id, label?, category?, weight?, summary?}` | Create/update node (upsert, `201`) |
+| `POST` | `/api/nodes/{node_id}/boost` | `?amount=0.5` | Increment weight (clamped `0.1–10.0`), then decay other `topic`/`skill` nodes |
+| `DELETE` | `/api/nodes/{node_id}` | — | Remove node + cascade-delete adjacent edges |
+| `POST` | `/api/edges` | `{source, target, relation?, strength?}` | Connect two existing nodes (`201`) |
+| `POST` | `/api/seed-demo` | — | Idempotently write the 11-node / 12-edge sample graph |
+| `POST` | `/api/compile-prompt` | `{focus_topic?, limit?}` | Compile external system prompt (pins focus + 1-hop neighbors) |
+| `POST` | `/api/ingest` | `{text}` | Parse `brain-update` blocks / bare JSON and apply to SQLite |
+| `POST` | `/api/local-chat` | `{message, remember?}` | Non-streaming proxy to Ollama `/api/generate` (mock fallback) |
+| `POST` | `/api/local-chat-stream` | `{message, remember?}` | SSE token stream with `busy` keepalives and final `memory` summary |
 
-### Automatic memory write-back
+### Automatic memory write-back & streaming frames
 
-Both chat endpoints take `remember` (default `true`). After the reply, a second
-LLM pass extracts anything worth keeping and writes it back into the graph as
-a `brain-update` payload — so chatting *is* how the brain grows. The streaming
-endpoint reports the outcome in its final `done` frame under `memory`
-(`blocks_found`, `new_nodes`, `boosted_nodes`, `decayed_nodes`, `errors`).
-Set `remember: false` to skip extraction entirely.
+Both chat endpoints accept `remember` (default `true`). After the reply finishes, a second best-effort pass calls Ollama with `format: "json"` (`temperature: 0.1`, `num_predict: EXTRACT_MAX_TOKENS`) to extract memorable updates without ever breaking or discarding the user's reply.
 
-### Streaming frames
-
-| Frame | Meaning |
+| SSE Frame | Meaning |
 |---|---|
-| `{"token": "..."}` | a chunk of the reply |
-| `{"busy": "正在整理記憶…"}` | reply finished; extraction still running |
-| `{"done": true, "memory": {...}}` | final frame; `memory` carries the write-back result |
+| `{"token": "..."}` | A chunk of the reply (or offline fallback message) |
+| `{"busy": "正在整理記憶…"}` | Reply finished; memory extraction still running |
+| `{"done": true, "mock": false, "memory": {...}, "model": "..."}` | Final frame with write-back summary (`blocks_found`, `new_nodes`, `boosted_nodes`, `new_edges`, `decayed_nodes`, `errors` or `error`) |
 
-On a local 8B model a single message typically takes 1–3 minutes, and the
-extraction pass alone can run for another minute or so. That gap is why the
-`busy` frames exist: without them the connection would sit completely silent
-for a long stretch and get cut by anything in the middle. **Extraction is
-strictly best-effort — it runs in its own task with its own timeout, and it can
-never tear down the stream or discard a reply you already received.**
-
-If extraction times out, `memory.error` says so and the reply is unaffected.
-Ollama failures are classified distinctly so the advice is actionable:
+Ollama errors are classified distinctly so troubleshooting advice is actionable:
 
 | `memory.error` contains | Meaning |
 |---|---|
 | `（unreachable）` | Ollama isn't running or isn't reachable |
-| `（timeout）` | Ollama is up but too slow for `EXTRACT_TIMEOUT` |
-| `（model_missing）` | Ollama is up, but `OLLAMA_MODEL` isn't pulled |
+| `（timeout）` | Ollama is up but exceeded `EXTRACT_TIMEOUT` |
+| `（model_missing）` | Ollama is up, but `OLLAMA_MODEL` isn't pulled (HTTP 404) |
+| `（http_error）` | Other non-2xx HTTP responses from Ollama |
 
-### Ingestion block schema
+### Ingestion payload schema
 
-Extraction is called with Ollama's `format: "json"`, which makes the model
-return a single valid JSON object with no Markdown and no prose. The parser
-still does not take any of that on trust — it scans every fenced block *and*
-the whole response, and accepts a candidate only when its body parses into an
-object carrying `new_nodes` / `boost_nodes` / `new_edges` with list values.
-
-So all of these work, which is what an 8B model actually produces:
-
-````text
-format="json"  -> {"new_nodes": [...], "boost_nodes": [...], "new_edges": [...]}
-
-```json
-{"new_nodes": [...], "boost_nodes": [...], "new_edges": [...]}
-```
-
-Here is the brain update code block:
-```
-{"new_nodes": [...], "boost_nodes": [...], "new_edges": [...]}
-```
-````
-
-Unrelated blocks (` ```python `, ` ```bash `, …) and same payload seen through
-two of those routes are de-duplicated rather than ingested twice.
-
-Payload shape:
+`compiler.extract_brain_updates()` scans allowed fenced blocks (`""`, `json`, `brain-update`, `brainupdate`, `brain_update`) **and** the full response body (for Ollama `format: "json"` bare JSON or text with preamble), checks list value types, ignores unrelated code fences (e.g. ` ```python `), and deduplicates identical payloads:
 
 ```json
 {
-  "new_nodes": [{"id": "docker", "label": "Docker", "summary": "...", "weight": 1.0}],
+  "new_nodes": [{"id": "docker", "label": "Docker", "category": "skill", "summary": "...", "weight": 1.0}],
   "boost_nodes": ["python"],
   "new_edges": [{"source": "docker", "target": "python", "relation": "relates_to"}]
 }
 ```
 
-When nothing can be parsed the server prints the model's raw output to the
-terminal, so "no error, but no new nodes" is always diagnosable:
+When nothing parses, the server prints the raw model output (`_dump_raw`) to the terminal for diagnostics.
 
-```text
-[synapse] 萃取結果解析不到 brain-update，原始輸出（… 字元）：
-Here is the brain update code block: …
-```
+---
 
 ## Verification
 
 ```powershell
-pytest -v
+python -m pytest -v
 ```
 
-Manual E2E: add `python` + `fastapi` nodes → connect
-`fastapi —depends_on→ python` → *Generate External Prompt* → paste a
-`brain-update` reply into *Ingest → Sync to Brain* → canvas updates live.
+Latest verified result: **38 passed, 0 failed** (see screenshot below). All tests run against isolated `tmp_path` SQLite databases and mocked HTTP clients without mutating `synapse.db`.
+
+![Pytest 38/38 passed](../docs/screenshots/06-test-results.png)
 
 Smoke-test a running server without hardcoding the port:
 
 ```powershell
 $port = Get-Content .port
-curl.exe "http://127.0.0.1:$port/api/graph"        # → nodes / edges
+curl.exe "http://127.0.0.1:$port/api/graph"
 curl.exe -X POST "http://127.0.0.1:$port/api/compile-prompt" -H "Content-Type: application/json" -d '{"limit": 3}'
 ```
 
-## Notes
+---
 
-- Frontend uses zero-build ES modules + Vis-Network CDN — no `npm` needed.
-  It talks to the API through relative `/api/...` paths, so the dynamically
-  chosen port needs no frontend changes.
-- Categories: `topic | skill | persona | rule` (anything else → `topic`).
-- Boost clamps weights to `[0.1, 10.0]`; malformed ingest blocks are skipped
-  and reported in `errors` without aborting the rest of the sync.
-- **Local models are slow.** Measured on CPU with `llama3:8b`: ~160 s for one
-  chat turn plus ~90–160 s for the extraction pass. Use a smaller model
-  (`$env:OLLAMA_MODEL="qwen2.5:1.5b"`) if that is too slow to wait for.
-- **Event-driven decay.** Whenever a node is boosted (manually or via chat
-  ingestion), every *other* `topic` / `skill` node has its weight multiplied by
-  `0.98`, floored at `0.1`. `persona` and `rule` nodes are excluded so core
-  identity and hard constraints never fade out. One decay pass per chat turn,
-  not per boost — see `compiler.apply_ingest(..., decay_fn=...)`.
+## Design notes
+
+- **Zero-build frontend**: Native ES modules + locally bundled `static/force-graph.min.js` (`vasturiano/force-graph` v1.52.0, with unpkg CDN fallback). Talks to relative `/api/...` paths so dynamic ports require zero frontend changes.
+- **Categories & clamping**: `topic | skill | persona | rule` (other strings default to `topic`); weights are clamped to `[0.1, 10.0]`.
+- **Event-driven decay**: Whenever a node is boosted (via `/api/nodes/{id}/boost` or `/api/ingest`), every other `topic` / `skill` node has its weight multiplied by `0.98` (floored at `0.1`). `persona` and `rule` nodes never decay. One decay pass runs per ingest batch (`compiler.apply_ingest(..., decay_fn=...)`).
+- **Local model speed**: On CPU with `llama3:8b`, a chat turn + extraction pass can take 1–3 minutes each; switch to a smaller model (e.g. `$env:OLLAMA_MODEL="qwen2.5:1.5b"`) for faster turnaround.

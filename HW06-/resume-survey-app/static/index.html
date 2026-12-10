@@ -8,29 +8,41 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     // Tailwind CDN 離線時的最小可用版面（僅供無網路環境備援）。
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ink: { 50: '#f6f7f9', 100: '#eceef2', 200: '#d5dae3', 700: '#39415a', 900: '#171b26' },
-            brand: { 50: '#eef4ff', 100: '#d9e6ff', 500: '#3b6fe0', 600: '#2f5cc6', 700: '#25499e' }
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ink: { 50: '#f6f7f9', 100: '#eceef2', 200: '#d5dae3', 700: '#39415a', 900: '#171b26' },
+              brand: { 50: '#eef4ff', 100: '#d9e6ff', 500: '#3b6fe0', 600: '#2f5cc6', 700: '#25499e' }
+            }
           }
         }
-      }
-    };
+      };
+    }
   </script>
   <style>
     :root { color-scheme: light; }
-    body { font-family: ui-sans-serif, system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: #f6f7f9; color: #171b26; font-family: ui-sans-serif, system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    header.sticky { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #d5dae3; }
+    footer.bg-white { background: #fff; }
     .fb-shell { max-width: 1120px; margin: 0 auto; padding: 0 1rem; }
-    .fb-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid #e3e7ee; }
-    .fb-brand { font-weight: 700; font-size: 1.05rem; letter-spacing: .02em; }
+    .fb-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; }
+    .fb-brand { font-weight: 700; font-size: 1.05rem; letter-spacing: .02em; color: #171b26; text-decoration: none; }
     .fb-navlinks { display: flex; gap: 1rem; font-size: .9rem; }
     .fb-navlinks a { color: #39415a; text-decoration: none; }
-    .fb-navlinks a:hover { color: #2f5cc6; }
+    .fb-navlinks a:hover, .fb-navlinks a.text-brand-600 { color: #2f5cc6; font-weight: 600; }
     .fb-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin: 2rem 0 3rem; }
     @media (min-width: 960px) { .fb-grid { grid-template-columns: 5fr 7fr; align-items: start; } }
     .fb-card { background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(23,27,38,.05); }
+    .fb-card h2 { margin: 0 0 1rem; font-size: 1.125rem; font-weight: 600; }
+    .fb-card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1rem; }
+    .fb-card-head h2 { margin: 0; }
+    .fb-req { color: #ef4444; }
+    .fb-help { font-size: .75rem; color: #39415a; margin: .35rem 0 0; }
+    .fb-count { font-size: .75rem; color: #39415a; font-weight: 600; }
+    .fb-eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .12em; color: #2f5cc6; text-transform: uppercase; margin: 0 0 .5rem; }
     .fb-label { display: block; font-size: .8rem; font-weight: 600; color: #39415a; margin-bottom: .35rem; }
     .fb-input { width: 100%; border: 1px solid #d5dae3; border-radius: 9px; padding: .55rem .7rem; font-size: .9rem; box-sizing: border-box; background: #fff; }
     .fb-input:focus { outline: 2px solid #3b6fe0; outline-offset: 1px; border-color: #3b6fe0; }
@@ -69,11 +81,11 @@
   <main class="fb-shell">
     <!-- ============================ Hero ============================ -->
     <section class="fb-hero">
-      <p class="text-xs font-semibold tracking-widest text-brand-600 uppercase mb-2">Resume Survey System</p>
+      <p class="fb-eyebrow text-xs font-semibold tracking-widest text-brand-600 uppercase mb-2">Resume Survey System</p>
       <h1>收集履歷問卷，一鍵完成</h1>
       <p>
-        填寫右方表單並上傳大頭照，系統會即時驗證格式並將資料寫入 SQLite。
-        左側卡片列表會在提交成功後動態更新，不需要重新整理頁面。
+        填寫左方表單並上傳大頭照，系統會即時驗證格式並將資料寫入 SQLite。
+        右側卡片列表會在提交成功後動態更新，不需要重新整理頁面。
       </p>
     </section>
 
@@ -84,22 +96,22 @@
 
         <form id="survey-form" enctype="multipart/form-data" novalidate>
           <div class="fb-field">
-            <label class="fb-label" for="name">姓名 <span class="text-red-500">*</span></label>
+            <label class="fb-label" for="name">姓名 <span class="fb-req text-red-500">*</span></label>
             <input class="fb-input" type="text" id="name" name="name" placeholder="王小明" required />
           </div>
 
           <div class="fb-field">
-            <label class="fb-label" for="email">電子郵件 <span class="text-red-500">*</span></label>
+            <label class="fb-label" for="email">電子郵件 <span class="fb-req text-red-500">*</span></label>
             <input class="fb-input" type="email" id="email" name="email" placeholder="ming@example.com" required />
           </div>
 
           <div class="fb-field">
-            <label class="fb-label" for="role">應徵職位 <span class="text-red-500">*</span></label>
+            <label class="fb-label" for="role">應徵職位 <span class="fb-req text-red-500">*</span></label>
             <input class="fb-input" type="text" id="role" name="role" placeholder="後端工程師" required />
           </div>
 
           <div class="fb-field">
-            <label class="fb-label" for="experience">年資（0 – 50 年） <span class="text-red-500">*</span></label>
+            <label class="fb-label" for="experience">年資（0 – 50 年） <span class="fb-req text-red-500">*</span></label>
             <input class="fb-input" type="number" id="experience" name="experience_years" min="0" max="50" step="1" value="0" required />
           </div>
 
@@ -109,9 +121,9 @@
           </div>
 
           <div class="fb-field">
-            <label class="fb-label" for="avatar">大頭照 <span class="text-red-500">*</span></label>
+            <label class="fb-label" for="avatar">大頭照 <span class="fb-req text-red-500">*</span></label>
             <input class="fb-input" type="file" id="avatar" name="avatar" accept=".jpg,.jpeg,.png,.webp,image/*" required />
-            <p class="text-xs text-ink-700 mt-1">僅允許 .jpg / .jpeg / .png / .webp，檔名會自動改寫為安全的 UUID。</p>
+            <p class="fb-help text-xs text-ink-700 mt-1">僅允許 .jpg / .jpeg / .png / .webp，檔名會自動改寫為安全的 UUID。</p>
           </div>
 
           <button class="fb-btn" type="submit" id="submit-btn" data-testid="submit-btn">送出履歷</button>
@@ -121,9 +133,9 @@
 
       <!-- ============================ 卡片列表 ============================ -->
       <section class="fb-card">
-        <div class="flex items-baseline justify-between mb-4">
+        <div class="fb-card-head flex items-baseline justify-between mb-4">
           <h2 class="text-lg font-semibold">已提交的履歷</h2>
-          <span class="text-xs text-ink-700" id="submission-count" data-testid="submission-count">0 筆</span>
+          <span class="fb-count text-xs text-ink-700" id="submission-count" data-testid="submission-count">0 筆</span>
         </div>
         <div id="submissions-list" data-testid="submissions-list">
           <p class="fb-empty" id="empty-state" data-testid="empty-state">尚無任何履歷問卷提交紀錄。</p>

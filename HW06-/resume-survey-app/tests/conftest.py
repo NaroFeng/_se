@@ -178,6 +178,7 @@ def live_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
             ],
             cwd=str(PROJECT_ROOT),
             env=env,
+            stdin=subprocess.DEVNULL,
             stdout=stdout_file,
             stderr=stderr_file,
         )

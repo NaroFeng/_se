@@ -2,10 +2,16 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR_WIN='C:\Users\zz072\Desktop\學期成績\大二上學期\現代軟體工程\hw1-curl'
+ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-PS1_FILE="${ROOT_DIR_WIN}\fetch_raw.ps1"
-PS1_FILE_UNIX="/c/Users/zz072/Desktop/學期成績/大二上學期/現代軟體工程/hw1-curl/fetch_raw.ps1"
+PS1_FILE_UNIX="${ROOT_DIR}/fetch_raw.ps1"
+if command -v cygpath >/dev/null 2>&1; then
+    PS1_FILE="$(cygpath -w "$PS1_FILE_UNIX")"
+elif command -v wslpath >/dev/null 2>&1; then
+    PS1_FILE="$(wslpath -w "$PS1_FILE_UNIX")"
+else
+    PS1_FILE="$PS1_FILE_UNIX"
+fi
 
 if [[ ! -f "$PS1_FILE_UNIX" ]]; then
     echo "SKIP: PowerShell test skipped (fetch_raw.ps1 not found)"

@@ -233,7 +233,7 @@ function ensureGraph() {
       if (!pendingFit) return;
       pendingFit = false;
       sizeGraph();
-      try { Graph.zoomToFit(600); } catch (e) { /* ignore */ }
+      try { Graph.zoomToFit(600, 52); } catch (e) { /* ignore */ }
     });
     window.addEventListener("resize", sizeGraph);
     // 主節點互吸＋衛星緊吸附：衛星鏈又短又緊，主節點鏈鬆一點
@@ -271,7 +271,7 @@ function renderGraph() {
     if (pendingFit && Graph) {
       pendingFit = false;
       sizeGraph();
-      try { Graph.zoomToFit(600); } catch (e) { /* ignore */ }
+      try { Graph.zoomToFit(600, 52); } catch (e) { /* ignore */ }
     }
   }, 2500);
   // 自我檢查：真的有畫出 canvas 嗎？

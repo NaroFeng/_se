@@ -136,8 +136,11 @@ export function highlightCode(code, lang) {
     case "bash":
     case "sh":
       return highlightHttp(src);
-    default:
-      return document.createDocumentFragment();
+    default: {
+      const frag = document.createDocumentFragment();
+      frag.append(text(src));
+      return frag;
+    }
   }
 }
 

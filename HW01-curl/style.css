@@ -207,6 +207,17 @@ p code, li code, td code {
   padding-right: 0;
 }
 .section.highlight > * { max-width: var(--max-w); margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
+.section.highlight > .gif-frame,
+.section.highlight > .packet {
+  width: calc(100% - 48px);
+  max-width: calc(var(--max-w) - 48px);
+  padding-left: 0;
+  padding-right: 0;
+}
+.section.highlight > pre {
+  width: calc(100% - 48px);
+  max-width: calc(var(--max-w) - 48px);
+}
 
 h2 {
   font-size: 1.85rem;
@@ -241,7 +252,7 @@ h4 {
 /* ============ CARDS ============ */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
 }
 

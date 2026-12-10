@@ -1,6 +1,8 @@
 """HAL mock 模式驗證：確認與原 button_recognizer 行為一致（零回歸基礎）。"""
 import sys, os, json
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _HERE)
+sys.path.insert(0, os.path.normpath(os.path.join(_HERE, "..", "ros2_ws", "src", "elevator_inspection")))
 
 from elevator_inspection.hardware_hal import (
     CameraInterface, ActuatorInterface, MecanumBaseInterface,

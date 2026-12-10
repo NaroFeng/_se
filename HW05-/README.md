@@ -1,857 +1,533 @@
-# HW5 — ROS 2 跨樓層巡檢機器人監控後台系統
+# ROS 2 跨樓層巡檢機器人監控後台系統
 
-> 現代軟體工程 · HW5 · 以 Docker 微服務架構打造 ROS 2 AMR 的跨樓層巡檢與電梯搭乘監控系統
+> 現代軟體工程 · HW5 · 以 **ROS 2 Humble + FastAPI + PostgreSQL 15 + Nginx + 原生 Vanilla JS** 打造的微服務架構，讓自主移動機器人（AMR）能自主搭電梯跨樓層巡檢，並整合「中央大腦線上參數自適應學習」、硬體抽象層（HAL）、雲邊分離部署與 Digital Twin 仿真環境。
 
-🔙 [回首頁](../)
-
-## 一、作業概述
-
-本作業實作一套 **ROS 2 自主移動機器人（AMR）** 的跨樓層巡檢監控後台。核心挑戰在於讓機器人能「自主搭電梯」：從 1F 巡檢到 5F，過程中必須辨識電梯按鈕、按壓確認、進出車廂、切換對應樓層地圖，並把每個環節即時傳回 Web 儀表板與資料庫。
-
-| 項目 | 內容 |
-|---|---|
-| 作業主題 | ROS 2 微服務架構設計與跨樓層狀態機實作 |
-| 核心技術 | ROS 2 Humble / FastAPI / PostgreSQL / Nginx / Docker Compose |
-| 專案規模 | 4 個容器服務、約 30 個原始碼檔案、3 張資料表 |
+> **開源與展示說明**：本專案為包含 **Docker 多容器微服務**（PostgreSQL 15、FastAPI、ROS 2 Humble Bridge / FSM、Nginx 反向代理）的全端機器人監控系統，非純靜態網站（因此未直接部署至僅支援靜態檔案的 GitHub Pages）。本文件提供完整系統架構、資料流與程式碼對應說明、實機介面預覽截圖與本機實測驗證紀錄，並完整保留原始開源 `docker-compose.yml`（標準 4 容器）與 `docker-compose.edge.yml`（車載邊緣端）啟動流程。
+>
+> 專案實作位於 [`ros2-elevator-monitor/`](ros2-elevator-monitor/)，亦可搭配閱讀內層技術文件 [`ros2-elevator-monitor/README.md`](ros2-elevator-monitor/README.md)。
 
 ---
 
-## 二、學習目標
+## 目錄
 
-- 理解 **微服務架構**如何拆分職責，以及服務間的鬆耦合通訊設計
-- 掌握 **FSM（Finite State Machine）** 建模複雜跨設備行為（跨樓層移動）
-- 實作 **Web 與 ROS 2 的橋接方案**（rosbridge WebSocket + REST 雙通道）
-- 熟悉 **Docker 多容器網路编排**與服務依賴管理
-- 建立 **可追溯的稽核日誌**設計（事件驅動的資料紀錄）
+- [學習目標與迭代路線圖](#學習目標與迭代路線圖)
+- [技術棧](#技術棧)
+- [系統架構與資料流串接規劃](#系統架構與資料流串接規劃)
+- [核心模組與業務邏輯](#核心模組與業務邏輯)
+- [介面與架構導覽（實機預覽截圖）](#介面與架構導覽實機預覽截圖)
+- [現有驗證腳本與實測結果](#現有驗證腳本與實測結果)
+- [快速啟動（標準模式與 Edge 模式）](#快速啟動標準模式與-edge-模式)
+- [檔案結構](#檔案結構)
+- [API、Bridge REST 與 ROS 2 Topic 一覽](#apibridge-rest-與-ros-2-topic-一覽)
+- [已知限制與未來延伸方向](#已知限制與未來延伸方向)
 
 ---
 
-## 三、系統架構
+## 學習目標與迭代路線圖
 
-### 3.1 微服務拓撲
+1. 實踐 **Docker 多容器微服務架構**與 Nginx 反向代理（同時代理 HTTP REST 與 WebSocket 長連線），達成服務職責拆分與鬆耦合通訊。
+2. 以 **有限狀態機（FSM）** 建模跨樓層搭電梯巡檢流程，並建立事件驅動的 PostgreSQL 稽核日誌。
+3. 設計 **中央大腦（Central Brain）線上參數自適應閉環**：跨機台共享樓層與按鈕策略，並以 EMA + 雙向基準收斂（Decay）防止參數單向漂移。
+4. 建立 **硬體抽象層（HAL）** 與 **雲邊分離部署（Cloud-Edge Split）**，讓上層 FSM 與辨識邏輯不需修改即可在 `mock` / `hybrid` / `gazebo` / `real` 四種硬體模式切換。
+5. 以 **Digital Twin（Headless / Gazebo）** 驗證「視覺＋觸覺雙重確認 → 電梯門開啟（LiDAR 距離真實變化）→ 進車廂跨樓 → 駛出巡檢」閉環。
+
+| 階段 | 範圍 | 狀態 |
+|---|---|---|
+| **Step 1** | 專案骨架、四服務 Dockerfile、`.env` 環境變數配置 | ✅ |
+| **Step 2** | PostgreSQL 15 Schema（`01-init.sql`）、種子資料與 FastAPI REST 後端 | ✅ |
+| **Step 3** | ROS 2 9 狀態 FSM（`fsm_node.py`）、按鈕雙重確認（`button_recognizer.py`）、REST 橋接（`bridge_rest_node.py`） | ✅ |
+| **Step 4** | Nginx 反向代理（`nginx.conf`、`proxy_common.conf`）與深色三欄監控儀表板 | ✅ |
+| **Step 5** | `docker-compose.yml` 4 容器整合、健康檢查與依賴編排 | ✅ |
+| **Step 6** | 中央大腦知識拉取（`central_knowledge.py`）與線上參數自適應（`adaptation.py`） | ✅ |
+| **WP 0** | 硬體抽象層（`hardware_hal.py`）與車載邊緣部署（`docker-compose.edge.yml`） | ✅ |
+| **WP 1** | Digital Twin（`elevator_sim_node.py`、URDF、Gazebo 世界與 Headless 啟動檔） | ✅ |
+
+---
+
+## 技術棧
+
+- **前端與反向代理**：HTML5 / CSS3（CSS Variables、Grid 三欄響應式版面）/ 原生 Vanilla JS（零框架）/ Nginx `1.25-alpine`
+- **後端 API**：Python `3.11`、FastAPI `0.111.0`、Uvicorn `0.30.1`、SQLAlchemy `2.0.30`、`psycopg[binary] 3.1.19`、Pydantic `2.7.4` / `pydantic-settings 2.2.1`、HTTPX `0.27.0`
+- **資料庫**：PostgreSQL `15`（`pgcrypto`、JSONB 欄位與 CHECK 約束、觸發器 `trg_set_updated_at`、彙總檢視 `v_inspection_summary`）
+- **機器人與中間層**：Ubuntu `22.04` / ROS 2 Humble（`ros:humble-ros-base`）、`rclpy`、`rosbridge_server`、`nav2-bringup`、`cv_bridge`、OpenCV（apt 版）、Xacro / URDF、Gazebo 11（選配 `INSTALL_GAZEBO=true`）
+- **容器編排**：Docker / Docker Compose v2（標準模式 `docker-compose.yml` 與車載邊緣模式 `docker-compose.edge.yml`）
+
+> **環境約束備註**：`ros2_ws/Dockerfile` 刻意透過 `apt` 安裝 `python3-numpy`、`python3-opencv`、`python3-yaml`、`python3-requests` 而非以 `pip` 覆蓋，避免 Ubuntu 22.04 的 pip 22.0.2 與 OpenCV 版本差異導致 ROS 2 Humble `cv_bridge` 失效。
+
+---
+
+## 系統架構與資料流串接規劃
+
+### 1. 微服務與資料流總覽
 
 ```mermaid
-graph LR
-    U["瀏覽器<br/>(監控人員)"]
+flowchart LR
+    Browser["監控人員瀏覽器<br/>HTML / CSS / Vanilla JS"]
 
-    subgraph "Docker Network: elevator-net"
-        FE["<b>web-frontend</b><br/>Nginx 1.25<br/>:80"]
-        BE["<b>web-backend</b><br/>FastAPI<br/>:8000"]
-        ROS["<b>ros2-bridge</b><br/>ROS 2 Humble<br/>:9090 WS / :8080 REST"]
-        DB[("<b>db</b><br/>PostgreSQL 15<br/>:5432")]
+    subgraph DockerNet["Docker Network: elevator-net"]
+        NGX["web-frontend (Nginx 1.25)<br/>:80 · /healthz"]
+        BE["web-backend (FastAPI)<br/>:8000 · /api/v1/* · /docs"]
+        DB[("db (PostgreSQL 15)<br/>:5432 · 3 Tables + 1 View")]
+
+        subgraph ROS["ros2-bridge (ROS 2 Humble)"]
+            WS["rosbridge_server<br/>WS :9090"]
+            REST["bridge_rest_node<br/>REST :8080"]
+            FSM["fsm_node<br/>9 狀態 FSM + HAL"]
+            BTN["button_recognizer<br/>視覺/觸覺雙重確認 + HAL"]
+            SIM["elevator_sim_node<br/>(選配) Digital Twin"]
+        end
     end
 
-    U -->|"HTTP :80"| FE
-    U -.->|"HTTP :8000<br/>Swagger"| BE
-    FE -->|"/api/* 代理"| BE
-    FE -->|"/rosbridge WS"| ROS
-    BE -->|"SQLAlchemy"| DB
-    BE -->|"REST 指令 8080"| ROS
-    ROS -.->|"狀態心跳"| BE
-    ROS --- ROBOT["🤖 AMR<br/>Nav2 / Gazebo / 實機"]
+    Browser -- "HTTP :80" --> NGX
+    NGX -- "/api/* · /docs · /openapi.json" --> BE
+    NGX -- "/rosbridge (WebSocket Upgrade)" --> WS
+    BE -- "SQLAlchemy 2.0 / psycopg 3" --> DB
+    BE -- "POST /api/command · GET /status" --> REST
+    REST -. "POST /api/v1/system/heartbeat (1Hz)<br/>POST /api/v1/inspections/logs/batch (0.5s)" .-> BE
+    FSM -. "GET /api/v1/floors & /buttons<br/>(CentralKnowledge TTL)" .-> BE
+    REST <-- "/inspection/command<br/>/robot_status · /inspection/event_log" --> FSM
+    FSM <-- "/elevator/button/request<br/>/elevator/button/result" --> BTN
+    BTN <-- "/actuator/cmd · /actuator/status" --> SIM
+    SIM -- "/scan · /camera/color/image_raw<br/>/elevator/sim_state" --> FSM
 ```
 
-### 3.2 服務職責
+### 2. 標準模式 vs. 車載邊緣模式（Cloud-Edge Split）
 
-| 服務 | 映像 | 對外埠 | 職責 |
+| 部署模式 | Compose 檔 | 執行容器 | 適用情境 |
 |---|---|---|---|
-| **web-frontend** | `nginx:1.25-alpine` | `80` | 託管監控儀表板；反向代理 `/api/*` → backend、`/rosbridge` → ros2-bridge |
-| **web-backend** | `python:3.11-slim` | `8000` | 業務邏輯、樓層資訊／地圖路徑管理、巡檢紀錄 API、指令轉送 |
-| **ros2-bridge** | `ros:humble-ros-base` | `9090` / `8080` | `rosbridge_server`、跨樓層巡檢狀態機（FSM）、按鈕視覺辨識、地圖動態切換 |
-| **db** | `postgres:15` | `5432` | 持久化樓層資訊、按鈕座標特徵、巡檢事件日誌（Docker Volume） |
+| **標準整合模式** | `docker-compose.yml` | `db` + `backend` + `ros2-bridge` + `frontend` | 本機開發、整合展示、Digital Twin 仿真 |
+| **車載邊緣模式** | `docker-compose.edge.yml` | 僅 `ros2-bridge`（掛載 `/dev/video0`、`/dev/ttyUSB0`、`/dev/ttyACM0`） | 樹莓派 ARM64 / 迷你電腦 AMD64 / Jetson 實機連線遠端中央伺服器 |
 
-### 3.3 架構設計考量
+### 3. 核心串接規劃邏輯
 
-**為什麼拆成微服務？**
-未來移植到實體機器人（Jetson / 樹莓派）時，只需部署 `ros2-bridge`，後台監控留在機房，兩者透過網路鬆耦合通訊。
+1. **Nginx 延遲解析與雙通道反向代理（`frontend/nginx.conf`、`proxy_common.conf`）**
+   - 不使用靜態 `upstream {}` 區塊，改採 Docker 內建 DNS `resolver 127.0.0.11 valid=10s ipv6=off` 搭配變數 `$backend_upstream`（`http://backend:8000`）與 `$rosbridge_upstream`（`http://ros2-bridge:9090`），避免後端尚未就緒時 Nginx 啟動失敗。
+   - `/api/` 轉送至 FastAPI、`/rosbridge` 透過 `Upgrade`/`Connection` 標頭支援 WebSocket 長連線（讀寫逾時 `3600s`），`/docs`、`/redoc`、`/openapi.json` 共用 `proxy_common.conf`。
 
-**Web 與 ROS 之間的雙通道設計**
+2. **雙軌狀態同步與執行緒安全快取（`robot_state.py`、`main.py`、`bridge_rest_node.py`）**
+   - **主動心跳（主要）**：`bridge_rest_node` 每 1.0 秒將 `/robot_status` 快取以 `POST /api/v1/system/heartbeat` 推送至後端；巡檢事件 `/inspection/event_log` 則放入上限 200 筆的佇列，每 0.5 秒批次呼叫 `POST /api/v1/inspections/logs/batch`。
+   - **背景輪詢（備援）**：FastAPI `lifespan` 啟動背景協程 `poll_bridge_status()`，每 `bridge_poll_interval`（預設 5 秒）向 `ros2-bridge:8080/status` 查詢。
+   - `RobotStateCache` 以 `threading.Lock` 與 `_is_stale_locked()` 保護讀寫避免重入死鎖，超過 `heartbeat_stale_seconds`（預設 30 秒）即標示離線。
 
-| 通道 | 埠 | 用途 |
-|---|---|---|
-| WebSocket (rosbridge) | 9090 | 機器人狀態、影像串流等**即時資料** |
-| REST | 8080 | web-backend 下達**控制指令** |
+3. **中央大腦知識共享與雙向自適應閉環（`central_knowledge.py`、`adaptation.py`）**
+   - **執行前拉取（Pull）**：`fsm_node` 切換下一個巡檢樓層前透過 `CentralKnowledge`（內建記憶體快取，TTL 由 `KNOWLEDGE_TTL_SEC` 控制，預設 300 秒）拉取 `GET /api/v1/floors` 與 `GET /api/v1/floors/{code}/buttons` 的最新地圖、位姿、`confidence_threshold` 與 `press_duration_ms`；網路異常時自動退回本地預設值。
+   - **寫入時學習（Adapt）**：當 `POST /api/v1/inspections/logs` 或 `/logs/batch` 收到 `button_detect` / `button_press` 事件且含 `vision_confidence`，`learn_from_button_event()` 自動調整 `floor_button_features` 並將調整紀錄寫回 `log.detail.central_brain`：
+     - 事件失敗或需重試（`attempt > 1`）：按壓時間 `+150ms`（上限 `2500ms`），門檻以 EMA（`alpha=0.25`）放寬（下限 `0.65`）。
+     - 信心度貼近門檻（`< threshold + 0.05`）：以 EMA 適度收緊門檻（上限 `0.90`）。
+     - 一次成功且信心充裕（`attempt == 0` 且 `>= threshold + 0.15`，或 `attempt == 1` 且 `>= threshold + 0.05`）：讓按壓時間與門檻朝基準值（`1200ms` / `0.75`）緩慢收斂，形成**雙向平衡**，防止參數長期單向漂移卡在極限。
 
-兩條通道皆經 Nginx 代理，前端只對同一網域發送請求。
-
-**狀態資料的即時性 vs. 持久化**
-
-- 即時狀態（FSM 停在哪）→ 記憶體快取（重啟後由輪詢重建）
-- 歷史巡檢紀錄 → PostgreSQL（永久保存、支援查詢統計）
-
----
-
-## 四、檔案結構
-
-```text
-ros2-elevator-monitor/
-├── docker-compose.yml              # 微服務整合啟動檔
-├── .env                            # 環境變數（密碼、埠號、ROS_DOMAIN_ID）
-├── README.md                       # 專案詳細說明文件
-│
-├── frontend/                       # ① 前端監控介面
-│   ├── Dockerfile
-│   ├── nginx.conf                  # 反向代理設定
-│   ├── proxy_common.conf           # 共用代理參數
-│   └── src/
-│       ├── index.html              # 儀表板版面（狀態／影像／日誌三欄）
-│       ├── css/style.css
-│       └── js/app.js               # 輪詢 + WebSocket 影像串接
-│
-├── backend/                        # ② Web API 後端
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── app/
-│       ├── main.py                 # FastAPI 進入點、lifespan、CORS、Swagger
-│       ├── config.py               # 環境變數集中管理
-│       ├── database.py             # SQLAlchemy Engine / Session / 連線等待
-│       ├── models.py               # ORM 資料模型
-│       ├── schemas.py              # Pydantic DTO
-│       ├── routers/
-│       │   ├── floors.py           # 樓層 CRUD、按鈕特徵、路徑規劃
-│       │   ├── inspections.py      # 巡檢日誌寫入／查詢／統計
-│       │   └── system.py           # 健康檢查、即時狀態、指令轉送
-│       └── services/
-│           ├── ros_bridge.py       # 呼叫 ros2-bridge 的 HTTP Client
-│           ├── robot_state.py      # 機器人狀態記憶體快取（執行緒安全）
-│           └── floor_service.py    # 樓層資料存取 helpers
-│
-├── ros2_ws/                        # ③ ROS 2 Bridge 與核心控制節點
-│   ├── Dockerfile                  # 基於 ros:humble-ros-base
-│   ├── entrypoint.sh               # 容器啟動腳本（多程序管理）
-│   └── src/elevator_inspection/    # ROS 2 Python Package
-│       ├── package.xml
-│       ├── setup.py
-│       ├── setup.cfg
-│       └── elevator_inspection/
-│           ├── fsm_node.py             # 跨樓層搭電梯狀態機
-│           ├── button_recognizer.py    # 按鈕影像雙重確認邏輯
-│           └── bridge_rest_node.py     # REST 控制端點（8080）
-│
-└── init-db/                        # ④ 資料庫初始化
-    └── 01-init.sql                 # 建表 Schema、索引、檢視、種子資料
-```
+4. **前端儀表板輪詢與按鈕狀態聯動（`frontend/src/js/app.js`）**
+   - 定時輪詢：狀態 `2s`、事件日誌 `5s`、中央大腦策略 `8s`、7 天巡檢統計 `30s`、時鐘 `1s`，並以指數退避（`2s → 30s`）連線 `/rosbridge` WebSocket 訂閱 `/camera/color/image_raw` 與 `/robot_status`。
+   - 控制面板 5 顆按鈕（開始巡檢、暫停、恢復、中止、重置 FSM）由 `updateControlButtons(fsm)` 依 9 種 FSM 狀態自動切換 `disabled` 狀態，防止誤發非法指令。
 
 ---
 
-## 五、核心業務邏輯
+## 核心模組與業務邏輯
 
-### 5.1 跨樓層巡檢狀態機（FSM）
+### 1. 跨樓層巡檢狀態機（`fsm_node.py` — 實際 9 狀態）
 
-機器人從 `IDLE` 開始，收到巡檢任務後依序走過下列狀態：
+以下狀態與轉移嚴格對應 `ros2_ws/src/elevator_inspection/elevator_inspection/fsm_node.py` 的 `State` 列舉與 `TRANSITIONS` 轉移表（另支援由運行中狀態進入 `PAUSED` 及 `resume` 恢復至 `_resume_state`）：
 
 ```mermaid
 stateDiagram-v2
-    [*] --> IDLE: 待機
-    IDLE --> NAV_TO_ELEVATOR: 收到巡檢任務
-    NAV_TO_ELEVATOR --> DETECT_BUTTON: 抵達電梯廳
-    DETECT_BUTTON --> PRESS_BUTTON: 視覺確認成功
-    DETECT_BUTTON --> RECOVER: 信心度不足
-    PRESS_BUTTON --> WAIT_ELEVATOR: 按壓並觸覺確認
-    WAIT_ELEVATOR --> ENTER_ELEVATOR: 偵測到門開
-    ENTER_ELEVATOR --> RIDE_ELEVATOR: 車廂內感測確認
-    RIDE_ELEVATOR --> EXIT_ELEVATOR: 抵達目標樓層
-    EXIT_ELEVATOR --> SWITCH_MAP: 駛出電梯
-    SWITCH_MAP --> NAV_TO_TARGET: 地圖切換完成
-    NAV_TO_TARGET --> INSPECTING: 抵達巡檢點
-    INSPECTING --> IDLE: 巡檢完成 / 下一站
-    RECOVER --> IDLE: 重試逾上限
+    [*] --> IDLE
+    IDLE --> APPROACHING_ELEVATOR: 收到 start_inspection / goto_floor<br/>(跨樓層)
+    IDLE --> INSPECTING: 同樓層巡檢 (實際先檢查 TRANSITIONS)
+    APPROACHING_ELEVATOR --> WAITING_ELEVATOR: 抵達電梯廳等待點
+    WAITING_ELEVATOR --> APPROACHING_ELEVATOR: 按鈕確認失敗且重試次數 <= 3
+    WAITING_ELEVATOR --> ENTERING_ELEVATOR: 視覺＋觸覺雙重確認通過
+    ENTERING_ELEVATOR --> MOVING_FLOOR: 偵測開門並駛入車廂
+    MOVING_FLOOR --> EXITING_ELEVATOR: 抵達目標樓層
+    EXITING_ELEVATOR --> INSPECTING: 駛出電梯並切換樓層地圖
+    INSPECTING --> APPROACHING_ELEVATOR: 尚有下一個跨樓層目標
+    INSPECTING --> IDLE: 全部目標完成 / stop_inspection
+    WAITING_ELEVATOR --> ERROR: 連續失敗逾上限
+    ENTERING_ELEVATOR --> ERROR: 開門逾時 (1004)
+    MOVING_FLOOR --> ERROR: 樓層不符 (1006)
+    EXITING_ELEVATOR --> ERROR: 開門逾時 (1004)
+    ERROR --> IDLE: reset_fsm
+    PAUSED --> IDLE: stop_inspection / reset_fsm
 ```
 
-**每個狀態轉移都會產生一筆巡檢日誌**，寫入 `inspection_logs` 表，包含事件類型、樓層、耗時（ms）、是否成功與 JSONB 格式的額外資訊。
+> 註：`GET /api/v1/floors/route/plan?from=1F&to=5F` 回傳的 8 個行程步驟（`navigate` → `detect_button` → `press_button` → `wait_elevator` → `elevator_ride` → `elevator_exit` → `switch_map` → `navigate`）是給前端行程預覽與任務規劃用的標準步驟清單；ROS 2 節點實際執行時由上述 9 狀態 FSM 驅動。
 
-### 5.2 按鈕視覺／觸覺雙重確認
+### 2. 硬體抽象層（`hardware_hal.py` — 四種模式與自動降級）
 
-這是避免「按錯樓層」的核心機制，分兩個階段：
+| 介面 | 對應硬體 | `mock`（預設） | `hybrid` | `gazebo` | `real` |
+|---|---|---|---|---|---|
+| `CameraInterface` | USB 視訊鏡頭（`/dev/video0`） | `zlib.crc32` 確定性模擬分數與偏移量 | OpenCV 實機影像（失敗降級 mock） | 讀取仿真相機或降級模擬 | OpenCV `VideoCapture` + `matchTemplate` |
+| `ActuatorInterface` | 線性推桿 + 微動開關（`/dev/ttyUSB0`） | 模擬按壓（3% 失敗率測復原） | 模擬 | ROS 2 Topic `/actuator/cmd` & `/actuator/status` | Serial JSON（或 ROS 2 Topic；失敗降級 mock） |
+| `MecanumBaseInterface` | 麥克納姆輪底盤 + 2D LiDAR（`/scan`） | 計時器模擬 | 模擬 | `/cmd_vel` + `/scan` 正前方扇區中位數（≥2.0m 開門） | `/cmd_vel` + `/scan`（支援 `strafe_to_align` 左右橫移） |
 
-**階段一：視覺確認（Vision）**
-1. 從 `floor_button_features` 取出目標按鈕的座標與模板路徑
-2. 對相機影像做 **Template Matching**（OpenCV）或 **YOLO 物件偵測**
-3. 相似度需高於 `confidence_threshold`（預設 0.75）才判定成功
-4. 失敗則回到 `RECOVER` 重新定位
+### 3. Digital Twin 電梯模擬（`elevator_sim_node.py`）
 
-**階段二：觸覺確認（Tactile）**
-1. 按壓機械臂／推桿 `press_duration_ms` 毫秒
-2. 由力感測器或行程開關回報是否確實觸發按鈕
-3. **視覺與觸覺都通過**才進入 `WAIT_ELEVATOR`
+- 刻意不在 Gazebo 模擬多樓層垂直剛體升降（避免穿模與接觸力學不穩），而是由 `elevator_sim_node` 以 5 狀態門控狀態機（`CLOSED` → `OPENING` → `OPEN` → `CLOSING` → `MOVING`）在 20 Hz 下推進。
+- **Headless 偽感測器（`USE_FAKE_SENSORS=true`）**：
+  - 偽 LiDAR `/scan`（`sensor_msgs/LaserScan`，360 束）：正前方 ±20° 距離隨門開啟比例於 `1.0m`（門關）至 `3.5m`（門全開）線性變化。
+  - 偽相機 `/camera/color/image_raw`（`sensor_msgs/Image`，預設 `640×360 @ 5Hz`、`BEST_EFFORT` QoS）：繪製 7 顆按鈕並點亮已按壓目標樓層，避免 1920×1080 大圖阻塞單執行緒 `rclpy` executor。
+- **Gazebo 模型與場景**：
+  - `urdf/ikea_mecanum_bot.urdf.xacro`：IKEA 三層推車（`0.18m / 0.50m / 0.85m`）、四輪 45° 滾子麥克納姆輪（`libgazebo_ros_planar_move.so`）、頂層 RGB 相機（1920×1080 @ 15Hz）、2D LiDAR（360 束 @ 12Hz）、Prismatic 線性推桿。
+  - `worlds/campus_elevator.world`：走廊寬 2.4m、淨高 2.9m、電梯門框 1.2×2.1m、車廂深 2.4m、按鈕面板中心高度 1.10m。
 
-> **雙重確認的意義**：視覺可能因反光、陰影誤判「按到了 5F 按鈕」，但觸覺能確認是否真的壓下開關。兩者不一致時系統會中止並記錄警告日誌。
-
-### 5.3 地圖動態切換（Map Switching）
-
-不同樓層有不同地圖，抵達新樓層後需：
-1. 更新 `nav2_map_server` 的地圖檔
-2. 清除 Nav2 的 `costmap` 與定位狀態
-3. 重新載入地圖並恢復 AMCL 粒子分布
-4. 以該樓層的 `dock_pose` 作為定位起點
-
-對應資料存於 `floors` 表的 `map_name` / `map_path` / `dock_pose`（JSONB）欄位。
-
-### 5.4 狀態傳遞機制
-
-```
-fsm_node
-   │  發佈 JSON 至 /robot_status (std_msgs/String, 5Hz)
-   ▼
-bridge_rest_node ──► GET /status ──► web-backend 記憶體快取
-   │                                        │
-   │ 發佈 JSON 至 /inspection/command       │ 前端每 2 秒輪詢
-   │        ▲                               ▼
-   └── web-backend POST /api/v1/system/command   儀表板顯示
-```
-
-web-backend 提供兩種取得狀態的方式，優先使用延遲較低者：
-
-| 方式 | 說明 |
-|---|---|
-| **主動心跳** | `bridge_rest_node` POST 到 `/api/v1/system/heartbeat`（延遲最低） |
-| **背景輪詢** | web-backend 每 5 秒 GET bridge 的 `/status`（備援） |
-
-若最後更新時間超過 `heartbeat_stale_seconds`（預設 30 秒），儀表板會標示為「離線」。
-
-### 5.5 API 請求流向
-
-| 場景 | 請求鏈 |
-|---|---|
-| 前端載入頁面 | Nginx → `/api/v1/floors` → backend → PostgreSQL |
-| 顯示即時狀態 | Nginx → `/api/v1/system/status` → backend 記憶體快取 |
-| 下達巡檢指令 | 前端 → `/api/v1/system/command` → backend → bridge REST(8080) → `/inspection/command` → `fsm_node` |
-| 機器人回報事件 | `fsm_node` → `/inspection/event_log` → backend → 寫入 `inspection_logs` |
-| 影像串流 | 瀏覽器 WebSocket → Nginx `/rosbridge` → rosbridge_server(9090) |
-
----
-
-### 5.7 硬體抽象層與車載邊緣端（WP 0）
-
-目標：讓 `fsm_node.py` 的**核心狀態機邏輯完全不需要修改**，
-就能在模擬環境與實體硬體之間切換。
-
-#### 硬體架構
-
-| 元件 | 規格 | 對應介面 |
-|---|---|---|
-| 底盤 | IKEA 推車改裝**麥克納姆輪**，平面全向移動 | `MecanumBaseInterface` |
-| 視覺 | USB 羅技視訊鏡頭（`/dev/video0`），Eye-in-Hand 掛於推桿旁 | `CameraInterface` |
-| 按壓／觸覺 | 線性推桿 + 彈簧微動開關，由 MCU（`/dev/ttyUSB0`）控制 | `ActuatorInterface` |
-| 車載電腦 | 樹莓派（ARM64）或迷你電腦（AMD64） | `docker-compose.edge.yml` |
-
-#### 為什麼需要麥克納姆輪
-
-傳統差速底盤要對準按鈕必須「轉向 → 前進 → 再轉向」，
-在狹窄的電梯廳裡容易撞到門框。
-麥克納姆輪支援**原地全向平移**，只要一句
-`linear.y = offset_x_px × PIXEL_TO_METER` 就能微調對準，無需轉身。
-
-#### 四種硬體模式
-
-| 模式 | 相機 | 推桿 | 底盤 | 適用情境 |
-|---|---|---|---|---|
-| `mock`（預設） | 模擬 | 模擬 | 模擬 | 開發、CI、Demo |
-| `hybrid` | **真實**（OpenCV） | 模擬 | 模擬 | 辦公室先驗證視覺管線 |
-| `gazebo` | Gazebo / 偽感測器 | 模擬節點 | `/cmd_vel` | **Digital Twin 仿真** |
-| `real` | 真實 | **真實**（Serial） | **真實**（`/cmd_vel`） | 實體硬體整合 |
-
-#### 降級策略
-
-若選了真實模式但硬體不可用（裝置不存在、OpenCV 未安裝、pyserial 缺失），
-HAL 會**自動降級為 mock** 並記錄警告，確保機器人仍可安全執行。
-知識共享與硬體都是「增強」，不應該成為單點故障。
-
-#### 電梯門判斷：LiDAR 正前方中位數
-
-```python
-front = self._front_median_distance()   # 正前方扇區中位數
-door_open = front >= 2.0                # >2.0m 開、<1.2m 關
-```
-
-採用**中位數**而非最大值：最大值會被角落縫隙誤觸發，
-中位數對單點雜訊與偶發漏測穩健，且語意正確（「正前方淨空距離」）。
-
-#### 雲邊分離部署
-
-```bash
-# .env
-BACKEND_URL=http://192.168.1.100:8000   # 中央伺服器（後端 + 資料庫）
-HARDWARE_MODE=real
-ROBOT_NAME=amr-jetson-01
-
-docker compose -f docker-compose.edge.yml up -d --build
-```
-
-**職責切分**：低延遲控制迴路留在車端（避免雲端往返延遲影響安全），
-知識與經驗集中在雲端（不同機台共用學習成果）。
-
----
-
-### 5.8 Digital Twin 仿真環境（專題報告用）
-
-策略：**先仿真、後實機**。在 Gazebo 中建立數位孿生環境，
-讓 Web 儀表板、中央大腦與狀態機能直接驅動模擬環境完成端到端展示，
-同時平行採購實體硬體。
-
-#### 為什麼刻意「不」做多樓層物理升降
-
-| 做法 | 問題 |
-|---|---|
-| Gazebo 中建三層樓板 + 電梯井剛體升降 | **穿模**（機器人穿過樓地板）、接觸力學不穩定、參數難調、每次執行結果不一致 |
-| 電梯升降由 `elevator_sim_node` 狀態機決定 | **可重現、可解釋**、秒級啟動、CI 可跑 |
-
-世界檔只建「**單層電梯廳 + 走廊**」，機器人只做平面運動；
-跨樓層切換由模擬節點的狀態機處理。
-資訊一律透過**標準 ROS 2 topic** 流動，機器人分不出對接的是 Gazebo 還是實機。
-
-#### 電梯模擬節點狀態機
-
-```mermaid
-stateDiagram-v2
-    [*] --> CLOSED
-    CLOSED --> OPENING: 收到 /actuator/cmd press<br/>+ SIM_CALL_DELAY 秒
-    OPENING --> OPEN: 門板滑開
-    OPEN --> CLOSING: FSM 進入 ENTERING_ELEVATOR
-    CLOSING --> CLOSED: 門板關閉
-    CLOSED --> MOVING: FSM 進入 MOVING_FLOOR
-    MOVING --> OPENING: 抵達目標樓層<br/>更新 current_floor
-```
-
-#### 偽 LiDAR：讓門開關「真的被感知到」
-
-`elevator_sim_node` 發佈 `sensor_msgs/LaserScan`，
-正前方淨空距離隨門狀態連續變化：
-
-| 門狀態 | 正前方中位數 | 機器人判斷 |
-|---|---|---|
-| 門關 | **1.0 m** | `< 2.0m` → 門關 |
-| 門開中 | 1.0 → 3.5 m 漸變 | — |
-| 門全開 | **3.5 m** | `≥ 2.0m` → 門開 |
-
-因此 `WAITING_ELEVATOR → ENTERING_ELEVATOR` 轉移是被**真實觸發**的，
-而非腳本直接呼叫。
-
-#### 偽相機：讓視覺辨識在無 GUI 也能跑
-
-`elevator_sim_node` 產生 1920×1080 的按鈕面板影像，
-被呼叫的樓層按鈕會「點亮」（高亮度），其餘為暗色，
-讓 OpenCV Template Matching 在 Headless 模式同樣可運作。
-
-#### Headless 閉環測試（不需 Gazebo）
-
-```bash
-# 啟動（僅模擬節點 + 狀態機 + 按鈕辨識，秒級就緒）
-ros2 launch elevator_inspection elevator_sim_headless.launch.py
-
-# 另一個終端機執行驗證
-python3 scripts/verify_digital_twin.py
-```
-
-`verify_digital_twin.py` 涵蓋 7 個階段：
-感測器就緒 → 門關驗證 → 視覺辨識 → 觸覺確認 →
-**電梯開門（LiDAR 距離真實變化）** → 進車廂跨樓駛出 → 巡檢完成標記。
-
-#### 完整 Gazebo 模式（視覺化展示）
-
-```bash
-# 含 GUI（需 DISPLAY）
-ros2 launch elevator_inspection gazebo_elevator.launch.py gui:=true
-
-# Headless Gazebo（Docker / 報告現場無顯示器）
-ros2 launch elevator_inspection gazebo_elevator.launch.py gui:=false
-```
-
-Docker 映像預設**不含** Gazebo（省約 500 MB），需要時：
-
-```bash
-docker compose build --build-arg INSTALL_GAZEBO=true ros2-bridge
-```
-
-#### 機器人模型要點（`ikea_mecanum_bot.urdf.xacro`）
-
-| 項目 | 規格 |
-|---|---|
-| 結構 | IKEA 推車三層式：底層 0.18m（電池+電腦）、中層 0.50m、頂層 **0.85m**（相機+推桿） |
-| 全向移動 | `libgazebo_ros_planar_move.so`：`linear.x`（進出電梯）、`linear.y`（**橫移對準按鈕**）、`angular.z`；發佈 `/odom` |
-| RGB 相機 | 頂層，發佈 `/camera/color/image_raw`，1920×1080 @15Hz |
-| 2D LiDAR | 發佈 `/scan`，360 束，用於判斷電梯門開關 |
-| 線性推桿 | Prismatic Joint（沿 +Y 伸出，水平前推按壓按鈕） |
-| 麥克納姆輪 | 四輪滾子 45° 螺旋排列（左右反向），產生全向力 |
-
-#### 世界場景尺度（`campus_elevator.world`）
-
-依學校大樓實測：走廊寬 2.4m、淨高 2.9m、電梯門框 1.2×2.1m、車廂深 2.4m、
-按鈕面板中心高 **1.10m**（機器人相機 0.85m 可完整拍攝 7 顆按鈕）。
-
-門板為**兩片獨立模型**，由模擬節點透過 `/elevator/door_cmd` 驅動，
-**無需編寫 C++ plugin**（奧卡姆剃刀）。
-
----
-## 六、資料庫設計
-
-### 6.1 ER 圖
+### 4. 資料庫 Schema（`init-db/01-init.sql`）
 
 ```mermaid
 erDiagram
-    floors ||--o{ floor_button_features : "按鈕所在樓層"
-    floors ||--o{ floor_button_features : "按鈕目標樓層"
-    floors ||--o{ inspection_logs : "事件樓層"
-    floors ||--o{ inspection_logs : "出發樓層"
-    floors ||--o{ inspection_logs : "目標樓層"
+    floors ||--o{ floor_button_features : "floor_code (CASCADE)"
+    floors ||--o{ floor_button_features : "target_floor_code (SET NULL)"
+    floors ||--o{ inspection_logs : "floor_code / from / to"
 
     floors {
         serial id PK
-        varchar floor_code UK "1F / B1"
-        smallint floor_index "B1=-1, 1F=1"
-        varchar name "樓層名稱"
-        varchar map_name "ROS 2 地圖名稱"
-        varchar map_path "地圖 yaml 路徑"
+        varchar floor_code UK
+        smallint floor_index
+        varchar name
+        varchar map_name
+        varchar map_path
         boolean has_elevator
-        varchar elevator_id "E1"
-        varchar elevator_button_target
-        jsonb dock_pose "停靠點 {x,y,yaw}"
-        jsonb waiting_pose "電梯前等待點"
-        jsonb nav_goal_pose "巡檢導航目標"
-        boolean is_active
+        varchar elevator_id
+        jsonb dock_pose
+        jsonb waiting_pose
+        jsonb nav_goal_pose
     }
 
     floor_button_features {
         serial id PK
         varchar floor_code FK
         varchar elevator_id
-        varchar button_label "按鈕文字"
+        varchar button_label
         varchar target_floor_code FK
-        integer label_x "按鈕框左上 X(px)"
+        integer label_x
         integer label_y
-        integer label_width
-        integer label_height
-        real center_x "正規化 0~1"
-        real center_y
-        real norm_width
-        real norm_height
-        varchar template_path "模板圖檔"
-        real confidence_threshold "視覺門檻"
-        integer press_duration_ms "按壓時間"
+        real confidence_threshold
+        integer press_duration_ms
     }
 
     inspection_logs {
         bigserial id PK
-        uuid inspection_uuid "同一趟巡檢共用"
+        uuid inspection_uuid
         varchar robot_name
-        varchar task_name
-        varchar event_type "task_start/button_press/map_switch…"
-        varchar status "running/success/failed…"
-        varchar log_level "DEBUG/INFO/WARN/ERROR"
-        varchar from_floor_code FK
-        varchar to_floor_code FK
+        varchar event_type
+        varchar status
+        varchar log_level
         varchar floor_code FK
-        text message
-        jsonb detail "額外資訊"
+        jsonb detail
         integer duration_ms
-        boolean success
         timestamptz occurred_at
-        timestamptz created_at
     }
 ```
 
-### 6.2 設計重點
-
-**為什麼 `floor_code` 設為 UNIQUE？**
-讓它能作為外鍵被參照（`floor_button_features` 有兩個 FK 指向 `floors`），並讓 `ON UPDATE CASCADE` 在樓層代號變更時自動同步。
-
-**為什麼用 JSONB 存位姿？**
-不同機器人的位姿欄位可能不同（多寡不一），JSONB 兼具彈性與可查詢性，並加上 `CHECK (jsonb_typeof(...) = 'object')` 確保資料格式正確。
-
-**為什麼 `detail` 欄位也用 JSONB？**
-不同事件類型需要記錄的資訊差異很大：按鈕事件要存 `vision_confidence`，地圖切換要存 `from_map`/`to_map`。用 JSONB 可避免頻繁改 Schema。
-
-**索引策略**
-`inspection_logs` 依 `inspection_uuid`、`occurred_at DESC`、`event_type`、`status`、`floor_code` 建索引，分別對應「查某趟任務」「時間範圍查詢」「依類型篩選」等高頻操作。
-
-**統計檢視**
-`v_inspection_summary` 以 `inspection_uuid` 彙總每趟任務的事件數、錯誤數與成敗判定，供儀表板直接查詢。
-
-### 6.3 種子資料
-
-`init-db/01-init.sql` 會自動建立：
-- **7 個樓層**：B2 停車場、B1 機房、1F 大廳、2F 會議區、3F 實驗室、4F 辦公區、5F 天台
-- **49 筆按鈕特徵**：7 樓層 × 7 按鈕，以 `INSERT ... SELECT` 自動計算面板座標（1920×1080 雙排配置）
-- **1 筆範例巡檢紀錄**：讓儀表板首次開啟時就有資料顯示
+初始化種子資料包含：**7 個樓層**（`B2`～`5F`）、**49 筆電梯按鈕特徵**（7 樓層 × 7 按鈕，預設門檻 `0.80`、按壓 `1200ms`）、**1 趟範例巡檢任務（4 筆事件日誌：`task_start`、`button_press`、`map_switch`、`nav_result`）**，以及彙總檢視 **`v_inspection_summary`**。
 
 ---
 
-## 七、API 規格
+## 介面與架構導覽（實機預覽截圖）
 
-完整互動式文件：`http://localhost:8000/docs`（Swagger UI）
+以下畫面皆透過本機靜態伺服器託管 `frontend/src/`（`127.0.0.1:18085`）並以 Playwright Chromium（`1440×900`）實拍，已驗證三欄版面（`320px / 1fr / 380px`）無水平溢位（`scrollWidth === innerWidth === 1440`）。
 
-### 7.1 樓層資訊 `/api/v1/floors`
+### 1. 前端純靜態離線降級實機預覽（未連線後端／資料庫）
+> **誠實說明**：此圖為未啟動 Docker 後端與資料庫時，直接開啟 `frontend/src/index.html` 的真實降級畫面。頂列顯示紅色「橋接離線」徽章、FSM 顯示 `OFFLINE`，各區塊正確顯示載入失敗提示而不產生版面破圖。
 
-| 方法 | 路徑 | 說明 |
-|---|---|---|
-| `GET` | `/floors` | 樓層清單（支援 `has_elevator`、`keyword` 篩選） |
-| `GET` | `/floors/active` | 機器人目前所在樓層 |
-| `GET` | `/floors/stats/count` | 樓層數量統計 |
-| `GET` | `/floors/route/plan?from=1F&to=5F` | **跨樓層路徑規劃**（見下方說明） |
-| `GET` | `/floors/{code}` | 單一樓層 |
-| `POST` | `/floors` | 新增樓層 |
-| `PUT` `PATCH` | `/floors/{code}` | 更新樓層（支援部分更新） |
-| `DELETE` | `/floors/{code}` | 刪除樓層 |
-| `GET` | `/floors/{code}/buttons` | 該樓層的電梯按鈕特徵 |
-| `POST` | `/floors/{code}/buttons` | 新增／更新按鈕特徵（upsert） |
+![前端純靜態離線降級實機預覽](docs/screenshots/01-dashboard-offline.png)
 
-**`/floors/route/plan` 回應範例**（從 1F 到 5F）：
+---
 
-```json
-{
-  "from_floor": "1F",
-  "to_floor": "5F",
-  "same_floor": false,
-  "needs_elevator": true,
-  "button_label": "5F",
-  "steps": [
-    { "order": 1, "action": "navigate",      "detail": "前往電梯廳等待點" },
-    { "order": 2, "action": "detect_button", "button_label": "5F" },
-    { "order": 3, "action": "press_button",  "press_duration_ms": 1200 },
-    { "order": 4, "action": "wait_elevator" },
-    { "order": 5, "action": "elevator_ride" },
-    { "order": 6, "action": "elevator_exit", "floor": "5F" },
-    { "order": 7, "action": "switch_map",    "from_map": "building_1f", "to_map": "building_5f" },
-    { "order": 8, "action": "navigate",      "floor": "5F" }
-  ]
-}
+### 2. 監控儀表板待機畫面預覽（以 `01-init.sql` 種子資料與後端 Schema 模擬 API 串接）
+> **誠實說明**：因本機驗證環境未啟動 PostgreSQL 與 Docker 容器，此圖在瀏覽器層以 `init-db/01-init.sql` 真實種子資料（7 樓層、4 筆範例巡檢事件）與 `backend/app/schemas.py` 定義之 API 回應格式驅動真實前端渲染。可見左欄機器人待機狀態、`1F` 樓層高亮、中央大腦按鈕策略（初始值／已學習／已收斂）、中欄影像區與 7 天統計卡，以及右欄巡檢事件日誌。
+
+![監控儀表板待機畫面預覽](docs/screenshots/02-dashboard-seed-preview.png)
+
+---
+
+### 3. FSM 運行中狀態、控制按鈕聯動與中央大腦「僅已學習」篩選預覽
+> **誠實說明**：同上以 API 規格資料驅動真實前端互動，實測點擊「僅已學習」篩選按鈕與切換 FSM 為 `WAITING_ELEVATOR`（電梯 `CALLING`、目標 `5F`）。前端正確將「開始巡檢 / 恢復 / 重置 FSM」設為停用，僅啟用「暫停 / 中止」，並僅列出已學習的按鈕策略（`1F → 5F` 顯示 `+150ms` 偏移、`1F → 3F` 顯示已收斂回基準值）。
+
+![FSM 運行中與中央大腦篩選預覽](docs/screenshots/03-dashboard-active-policy.png)
+
+---
+
+## 現有驗證腳本與實測結果
+
+### 盤點與程式碼品質檢修紀錄
+
+本次盤點檢查了專案所有腳本、設定檔與編碼格式：
+- **`ros2_ws/entrypoint.sh`**：已確認為純 `LF`（`0` 處 CRLF、無 UTF-8 BOM），可在 Linux Docker 容器內正常執行。
+- **`init-db/01-init.sql`**：原檔帶有 UTF-8 BOM 與 1 處 CRLF，已清除 BOM 並統一轉為 `LF`，避免 `psql` 初始化時發生前導字元語法錯誤。
+- **`backend/app/services/adaptation.py`**：原檔為 CRLF 且第 60 行常數誤拼為 `COMFIDENT_MARGIN`（第 210 行引用 `CONFIDENT_MARGIN`，在 `attempt == 0` 條件充裕分支會引發 `NameError`）；已修正拼字並統一為 `LF`。
+- **`scripts/test_hal.py`**：原檔僅將 `scripts/` 加入 `sys.path`，直接由 `ros2-elevator-monitor/` 執行會報 `ModuleNotFoundError: No module named 'elevator_inspection'`；已補上 `../ros2_ws/src/elevator_inspection` 搜尋路徑（與 `ros2_ws/src/elevator_inspection/test_hal.py` 皆可直接執行）。
+
+### 驗證腳本清冊與本機實測結果
+
+| 腳本 | 執行環境需求 | 驗證項目 | 本機實測結果 |
+|---|---|---|---|
+| `scripts/test_hal.py`<br/>（及 `ros2_ws/src/elevator_inspection/test_hal.py`） | **純 Python 3**（免 Docker、免 ROS 2） | `HARDWARE_MODE` 解析、`CameraInterface` `zlib.crc32` 確定性比對與重試、`ActuatorInterface` mock 觸覺、`MecanumBaseInterface` 橫移 `/cmd_vel`、`real` 無硬體自動降級 mock、不合法模式回退、`describe()` 輸出 | ✅ **本機實測通過（Exit 0）** |
+| `python -m py_compile`（全專案 23 支 `.py`） | **純 Python 3** | 後端、ROS 2 節點、HAL 與驗證腳本語法編譯檢查 | ✅ **23 / 23 通過（Exit 0）** |
+| Playwright 前端實機排版檢查（port `18085`） | **Python Playwright + Chromium** | 三欄排版無橫向溢位、離線降級提示、9 狀態按鈕啟停聯動、中央大腦篩選切換 | ✅ **3 場景全通過並完成截圖** |
+| `scripts/verify_central_brain.py` | 需已啟動 **Docker Compose（`db` + `backend`）** 於 `http://localhost:8000` | 6 階段中央大腦閉環：讀初始值 → `amr-proto-01` 重試事件觸發學習 → 驗證 DB 更新與安全範圍 → `amr-proto-02` 拉取更新後參數 → 一次成功 → 稽核 `/adaptations` | ⏸️ **未於無 Docker 沙盒執行**（需啟動 `docker compose up -d` 後執行） |
+| `scripts/verify_digital_twin.py`<br/>（及 `ros2_ws/src/elevator_inspection/verify_digital_twin.py`） | 需 **ROS 2 Humble（`rclpy`）** 並啟動 `elevator_sim_headless.launch.py` | 7 階段 Headless 閉環：感測器就緒 → 門關驗證 → 視覺辨識 → 觸覺確認 → 開門 LiDAR 距離變化 → 進車廂跨樓駛出 → 巡檢完成標記 | ⏸️ **未於無 ROS 2 沙盒執行**（需在 `ros2-bridge` 容器或 ROS 2 Humble 環境執行） |
+
+#### `scripts/test_hal.py` 本機真實輸出節錄
+
+```text
+=== 模式解析 ===
+  HARDWARE_MODE 環境變數 = (未設定)
+  get_hardware_mode()    = mock  (預設應為 mock)
+
+=== CameraInterface：確定性（對應原 _simulate_vision_score）===
+  1F→3F attempt=0 第1次 : confidence=0.9459
+  1F→3F attempt=0 第2次 : confidence=0.9459
+  [OK] 同一組按鈕結果可重現（zlib.crc32 確定性）
+  1F→5F attempt=0 : confidence=0.9435
+  bbox  = {'x': 1180, 'y': 490, 'width': 64, 'height': 64}
+  offset = (-4, -5) px  ← 供麥克納姆輪 linear.y 微調
+
+=== MecanumBaseInterface：麥克納姆輪橫移對準 ===
+  發佈的 /cmd_vel 指令：
+    linear=(0.0, 0.03)  angular.z=0.0
+    linear=(0.0, -0.015)  angular.z=0.0
+    linear=(0.0, -0.003)  angular.z=0.0
+  stop() 後：linear.y=0.0（麥克納姆輪特性：平移不需轉身）
+
+=== 降級策略：real 模式但硬體不可用 ===
+  HARDWARE_MODE=real 但無 /dev/video0 與 MCU：
+    camera.ready  = False  ← 自動降級為 mock，不崩潰
+    actuator.ready = False
+    base.ready    = False
+
+=== 不合法模式退回 mock ===
+  HARDWARE_MODE=garbage → mock
 ```
 
-這個端點讓**前端預覽行程**，也讓 **FSM 在執行前取得標準化步驟**，兩邊共用同一份規劃邏輯。
-
-### 7.2 巡檢紀錄 `/api/v1/inspections`
-
-| 方法 | 路徑 | 說明 |
-|---|---|---|
-| `POST` | `/inspections/logs` | 寫入單筆日誌（機器人上報） |
-| `POST` | `/inspections/logs/batch` | 批次寫入（離線恢復補登） |
-| `GET` | `/inspections/logs` | 分頁查詢（支援樓層／事件類型／時間範圍篩選） |
-| `GET` | `/inspections/logs/{id}` | 單筆日誌 |
-| `DELETE` | `/inspections/logs/{id}` | 刪除日誌 |
-| `GET` | `/inspections/latest` | 最新巡檢動態 |
-| `GET` | `/inspections/tasks` | 巡檢任務彙總（讀 `v_inspection_summary`） |
-| `GET` | `/inspections/summary?days=7` | 統計摘要（成功率、事件分布） |
-
-### 7.3 系統 `/api/v1/system`
-
-| 方法 | 路徑 | 說明 |
-|---|---|---|
-| `GET` | `/health` | 健康檢查（DB + Bridge） |
-| `GET` | `/system/status` | 機器人即時狀態 |
-| `POST` | `/system/heartbeat` | Bridge 主動回報狀態 |
-| `GET` | `/system/bridge/health` | ros2-bridge 連線狀態 |
-| `POST` | `/system/command` | 下達控制指令 |
-| `GET` | `/system/info` | 服務與連線資訊 |
-
-**支援的控制指令**：
-
-| 指令 | 參數 | 說明 |
-|---|---|---|
-| `start_inspection` | `floor` | 開始跨樓層巡檢 |
-| `goto_floor` | `floor` | 前往指定樓層 |
-| `stop_inspection` | — | 中止目前任務 |
-| `switch_map` | `map_name` | 手動切換地圖 |
-| `call_elevator` | `floor` | 呼叫電梯 |
-| `press_button` | `floor`, `label` | 按下指定按鈕 |
-| `reset_fsm` | — | 將狀態機重置為 IDLE |
-
 ---
 
-## 八、使用情境
-
-### 情境一：每日例行巡檢（正常使用情境）
-
-**背景**：機器人每天早上 8:00 自動巡檢 B1～5F，記錄各樓層機房溫溼度與設備狀態。
-
-**流程**：
-1. 管理員在儀表板點選「開始巡檢」，選擇目標樓層 `1F → 5F`
-2. 前端 POST `/api/v1/system/command`（`command=start_inspection`）
-3. web-backend 轉送至 bridge → 發佈 `/inspection/command`
-4. `fsm_node` 進入 `NAV_TO_ELEVATOR`，機器人自行移動到電梯廳
-5. 到達後進入 `DETECT_BUTTON`，攝影機拍攝按鈕面板，OpenCV 比對目標樓層按鈕
-6. 視覺確認成功 → `PRESS_BUTTON`，機械臂按壓 1200ms，力感測器二次確認
-7. 門開 → 駛入 → `RIDE_ELEVATOR`
-8. 抵達 5F → 駛出 → `SWITCH_MAP`（`building_1f` → `building_5f`）→ 前往巡檢點
-9. 重複 4～8 直到所有樓層完成
-10. 每個環節都寫入 `inspection_logs`
-
-**監控人員看到什麼**：
-- 儀表板即時顯示 FSM 狀態（`DETECT_BUTTON`）、目前樓層、目標樓層
-- 影像畫面同步顯示機器人「看見」的按鈕面板
-- 右欄日誌即時滾動：`視覺確認 5F 按鈕成功 (相似度 0.93)，已按壓 1200ms`
-- 左下角統計卡顯示本週成功率
-
-### 情境二：按鈕辨識失敗與復原（異常處理）
-
-**背景**：機器人在 3F 電梯廳嘗試前往 5F，但面板反光嚴重。
-
-**流程**：
-1. 影像比對相似度僅 `0.61`，低於門檻 `0.75`
-2. FSM 不進入 `PRESS_BUTTON`，轉為 `RECOVER`
-3. 系統記錄 `log_level=WARN` 的日誌，`detail` 記錄 `{ "vision_confidence": 0.61, "threshold": 0.75 }`
-4. 機器人調整位姿（例如側身 15 度改變入射角）後重新拍攝
-5. 第二次相似度 `0.88` → 通過，繼續按壓
-
-> **為什麼重要**：若沒有門檻把關，機器人可能「自信地按錯按鈕」跑到錯誤樓層。整個復原過程在日誌中完整留痕，可供後續調校門檻值。
-
-### 情境三：管理員追蹤歷史巡檢稽核
-
-**背景**：三個月前某次巡檢發生異常，需要追查當時發生了什麼。
-
-**流程**：
-1. 管理員開啟 `/api/docs` → `GET /api/v1/inspections/summary?days=90`
-2. 發現某週成功率從 98% 掉到 82%
-3. 依 `event_type=error` 篩選 `/api/v1/inspections/logs`
-4. 展開 `detail` 欄位，找到是 3F 電梯門感測器逾時
-5. 依 `inspection_uuid` 取得該趟任務完整事件序列還原經過
-
-### 情境四：部署到實體機器人
-
-**背景**：在辦公室測試完成，要移植到 NVIDIA Jetson 實機。
-
-**差異**：
-- 只需要部署 `ros2-bridge` 容器到機器上（Jetson 可用 ARM64 版本的相同 Dockerfile）
-- `db` / `backend` / `frontend` 留在機房的伺服器
-- 機器人與伺服器透過區網通訊，`ROS_DOMAIN_ID` 設為相同值
-- 資料庫連線資訊改由 `.env` 的 `POSTGRES_HOST` 指向機房 IP
-
-> 這正是把系統拆成微服務的主要價值：**機器人端不需要負擔後台服務的負載**。
-
----
-
-## 九、使用方式
+## 快速啟動（標準模式與 Edge 模式）
 
 ### 環境需求
 
-- Docker Desktop 26.x 以上（支援 `depends_on.condition`）
-- Docker Compose v2（`docker compose` 指令，非 `docker-compose`）
-- 可用磁碟空間約 6 GB
+- Docker Engine / Docker Desktop（支援 `depends_on.condition: service_healthy`）
+- Docker Compose v2（`docker compose`）
+- 可用磁碟空間約 6 GB（若含 Gazebo 建置需額外約 500 MB）
 
-### 環境變數設定
-
-編輯 `ros2-elevator-monitor/.env`：
+### 1. 標準模式（完整 4 容器：`db` + `backend` + `ros2-bridge` + `frontend`）
 
 ```bash
-POSTGRES_USER=elevator
-POSTGRES_PASSWORD=elevator123      # 正式環境請務必更換
-POSTGRES_DB=elevator_monitor
-ROS_DOMAIN_ID=42                   # 機器人與模擬器需一致
-```
+cd HW05-/ros2-elevator-monitor
 
-### 啟動
-
-```bash
-cd ros2-elevator-monitor
-
-# 建置並啟動全部 4 個容器
+# 依需求調整 .env（預設密碼與 ROS_DOMAIN_ID=42、HARDWARE_MODE=mock）
 docker compose up -d --build
 
-# 查看狀態（等待 healthcheck 通過）
+# 確認 4 個容器皆為 healthy
 docker compose ps
-
-# 追蹤日誌
-docker compose logs -f backend
 ```
 
-### 存取
-
-| 服務 | 網址 |
-|---|---|
-| 監控儀表板 | <http://localhost/> |
-| Swagger UI | <http://localhost:8000/docs> |
-| ReDoc | <http://localhost:8000/redoc> |
-| ros2-bridge 健康檢查 | <http://localhost:8080/health> |
-| rosbridge WebSocket | `ws://localhost:9090` |
-
-### 停止
-
-```bash
-docker compose down          # 停止容器（保留資料庫）
-docker compose down -v       # 停止並刪除資料庫 Volume（資料會遺失）
-```
-
----
-
-## 十、測試
-
-### 10.1 資料庫驗證
-
-```bash
-docker compose exec db psql -U elevator -d elevator_monitor -c "\dt"
-docker compose exec db psql -U elevator -d elevator_monitor \
-  -c "SELECT count(*) FROM floors;" \
-  -c "SELECT count(*) FROM floor_button_features;" \
-  -c "SELECT * FROM v_inspection_summary;"
-```
-
-預期：`floors` 7 筆、`floor_button_features` 49 筆、`v_inspection_summary` 檢視可正常查詢。
-
-### 10.2 API 驗證
-
-```bash
-# 健康檢查
-curl http://localhost:8000/api/v1/health
-
-# 樓層清單
-curl http://localhost:8000/api/v1/floors
-
-# 路徑規劃（驗證跨樓層需搭電梯）
-curl "http://localhost:8000/api/v1/floors/route/plan?from=1F&to=5F"
-
-# 機器人狀態
-curl http://localhost:8000/api/v1/system/status
-
-# 巡檢統計
-curl "http://localhost:8000/api/v1/inspections/summary?days=7"
-```
-
-### 10.3 錯誤處理驗證
-
-| 測試 | 預期狀態碼 |
-|---|---|
-| `GET /floors/9F`（不存在的樓層） | 404 |
-| `GET /floors/route/plan?from=1F&to=99F` | 404 |
-| `POST /inspections/logs`（含未知樓層） | 422 |
-| `POST /floors`（重複樓層代號） | 409 |
-| `POST /system/command`（Bridge 離線） | 503 |
-
-### 10.4 開發過程中修正的問題
-
-| 問題 | 原因 | 修正 |
+| 服務 | 網址 | 說明 |
 |---|---|---|
-| `db.get(Floor, "1F")` 查詢失敗 | `floors` 主鍵為整數 `id`，非 `floor_code` | 新增 `floor_service.py` 以條件查詢 |
-| ORM 啟動時拋出關聯歧義 | `floor_button_features` 有兩條 FK 指向 `floors` | `relationship(foreign_keys=...)` 明確指定 |
-| 204 端點拋 AssertionError | FastAPI 不允許 `-> None` 搭配 204 | 改用 `-> Response` |
-| 狀態快取讀取時卡死 | `threading.Lock` 非重入，屬性存取二次取鎖 | 拆出 `_is_stale_locked()` |
-| 路徑規劃誤判不需搭電梯 | 種子資料將 4F/5F 設為無電梯 | 改為全棟皆有電梯 |
-| ros2-bridge 建置失敗 | Ubuntu 22.04 的 pip 22.0.2 不支援 `--break-system-packages` | 移除 pip 覆蓋，改用 apt 提供的套件 |
+| 監控儀表板（Nginx） | `http://localhost/` | 靜態介面 + `/api/*` 與 `/rosbridge` 反向代理 |
+| Swagger UI / ReDoc | `http://localhost:8000/docs` / `/redoc` | FastAPI 互動式 API 文件（亦相容 `/api/docs`） |
+| ros2-bridge REST | `http://localhost:8080/health` | 橋接健康檢查與 `fsm_online` 狀態 |
+| rosbridge WebSocket | `ws://localhost:9090` | 即時 Topic / 影像串流通道 |
+
+停止服務：
+
+```bash
+docker compose down       # 停止容器並保留 PostgreSQL 資料 Volume
+docker compose down -v    # 停止並清除資料 Volume（重新執行 01-init.sql）
+```
+
+### 2. 車載邊緣模式（Edge Split：僅啟動 `ros2-bridge`）
+
+於樹莓派或車載迷你電腦設定 `.env` 的 `BACKEND_URL` 指向中央伺服器 IP（例如 `http://192.168.1.100:8000`），依硬體就緒程度選擇 `HARDWARE_MODE=mock|hybrid|real`：
+
+```bash
+cd HW05-/ros2-elevator-monitor
+docker compose -f docker-compose.edge.yml up -d --build
+```
+
+### 3. Digital Twin 仿真與驗證腳本執行方式
+
+```bash
+# 本機免 Docker / 免 ROS 2 驗證 HAL
+python scripts/test_hal.py
+
+# 標準模式啟動後驗證中央大腦閉環
+python scripts/verify_central_brain.py --base http://localhost:8000
+
+# 在 ros2-bridge 容器內執行 Headless Digital Twin 閉環（免 Gazebo）
+docker compose exec ros2-bridge bash -lc "source /opt/ros/humble/setup.bash && source /ros2_ws/install/setup.bash && ros2 launch elevator_inspection elevator_sim_headless.launch.py"
+# 另開終端於容器內執行：
+docker compose exec ros2-bridge bash -lc "source /opt/ros/humble/setup.bash && source /ros2_ws/install/setup.bash && python3 /ros2_ws/src/elevator_inspection/verify_digital_twin.py"
+
+# 若需完整 Gazebo 仿真，建置時開啟 INSTALL_GAZEBO=true
+docker compose build --build-arg INSTALL_GAZEBO=true ros2-bridge
+```
 
 ---
 
-## 十一、除錯與維運
+## 檔案結構
 
-### 常見問題
-
-**Q: `http://localhost:8000/docs` 回傳 `{"detail":"Not Found"}`**
-檢查 `main.py` 的 `docs_url` 設定。本專案使用 `/docs`，並保留 `/api/docs` 轉址相容。
-
-**Q: 儀表板顯示「橋接離線」**
-```bash
-docker compose logs ros2-bridge     # 確認節點是否啟動
-curl http://localhost:8080/health   # 確認 REST 端點存活
+```text
+HW05-/
+├── README.md                                     # 本作業總覽文件
+├── docs/
+│   └── screenshots/                              # 前端實機預覽截圖 (01 ~ 03)
+└── ros2-elevator-monitor/
+    ├── README.md                                 # 專案內層技術手冊
+    ├── .env                                      # 環境變數設定（DB / ROS / HAL / Sim / Edge）
+    ├── docker-compose.yml                        # 標準 4 容器整合編排
+    ├── docker-compose.edge.yml                   # 車載邊緣端單容器部署
+    ├── init-db/
+    │   └── 01-init.sql                           # PostgreSQL 建表、索引、檢視與種子資料
+    ├── frontend/
+    │   ├── Dockerfile                            # nginx:1.25-alpine
+    │   ├── nginx.conf                            # 反向代理（/api/, /rosbridge, /docs, /healthz）
+    │   ├── proxy_common.conf                     # 共用代理標頭與逾時
+    │   └── src/
+    │       ├── index.html                        # 三欄監控儀表板
+    │       ├── css/style.css                     # 深色主題樣式
+    │       └── js/app.js                         # 輪詢、WebSocket、控制按鈕聯動與策略篩選
+    ├── backend/
+    │   ├── Dockerfile                            # python:3.11-slim-bookworm
+    │   ├── requirements.txt
+    │   └── app/
+    │       ├── main.py                           # FastAPI 進入點、lifespan 背景輪詢、CORS
+    │       ├── config.py                         # pydantic-settings 集中設定
+    │       ├── database.py                       # SQLAlchemy Engine / Session / 重試等待
+    │       ├── models.py                         # ORM 模型（Floor / FloorButtonFeature / InspectionLog）
+    │       ├── schemas.py                        # Pydantic v2 DTO
+    │       ├── routers/
+    │       │   ├── floors.py                     # 樓層 CRUD、按鈕特徵、跨樓層路徑規劃
+    │       │   ├── inspections.py                # 日誌寫入/查詢/統計、中央大腦策略與學習紀錄
+    │       │   └── system.py                     # 健康檢查、狀態快取、心跳、控制指令轉送
+    │       └── services/
+    │           ├── adaptation.py                 # 中央大腦按鈕參數線上自適應學習
+    │           ├── common_types.py               # 與 ROS 2 對齊的事件類型常數
+    │           ├── floor_service.py              # 依 floor_code 查詢與 404/422 驗證
+    │           ├── robot_state.py                # 執行緒安全即時狀態快取
+    │           └── ros_bridge.py                 # 非同步 HTTPX 客戶端
+    ├── ros2_ws/
+    │   ├── Dockerfile                            # ros:humble-ros-base（選配 INSTALL_GAZEBO）
+    │   ├── entrypoint.sh                         # 多節點啟動與訊號清理腳本（LF）
+    │   └── src/elevator_inspection/
+    │       ├── package.xml / setup.py / setup.cfg
+    │       ├── test_hal.py / verify_digital_twin.py
+    │       ├── elevator_inspection/
+    │       │   ├── common.py                     # 共用 Topic、指令集、錯誤碼 1001~1009、Config
+    │       │   ├── central_knowledge.py          # 中央知識拉取與 TTL 快取
+    │       │   ├── hardware_hal.py               # 相機 / 推桿 / 麥克納姆輪底盤 HAL
+    │       │   ├── bridge_rest_node.py           # 內部 REST (8080) + 心跳推播 + 事件批次上報
+    │       │   ├── fsm_node.py                   # 9 狀態跨樓層巡檢 FSM
+    │       │   ├── button_recognizer.py          # 按鈕視覺／觸覺雙重確認
+    │       │   └── elevator_sim_node.py          # Digital Twin 電梯與偽感測器模擬節點
+    │       ├── launch/
+    │       │   ├── elevator_sim_headless.launch.py
+    │       │   ├── gazebo.launch.py
+    │       │   └── gazebo_elevator.launch.py
+    │       ├── urdf/ikea_mecanum_bot.urdf.xacro
+    │       └── worlds/campus_elevator.world
+    └── scripts/
+        ├── test_hal.py                           # HAL 單元與降級驗證（純 Python）
+        ├── verify_central_brain.py               # 中央大腦 6 階段 E2E 驗證
+        └── verify_digital_twin.py                # Digital Twin 7 階段 Headless 驗證
 ```
-若顯示 `fsm_online: false`，代表 `fsm_node` 尚未啟動。
 
-**Q: 資料表不存在**
-`init-db/01-init.sql` **只在資料庫 Volume 首次建立時執行**。若曾執行過 `docker compose down`（未加 `-v`）再啟動，舊資料會保留。
-```bash
-docker compose down -v && docker compose up -d
-```
+---
 
-**Q: ROS 2 映像建置很慢或失敗**
-`nav2-bringup` 相依套件超過 500 MB。`Dockerfile` 已加入 apt 自動重試機制應對暫時性網路異常；建置成功後 Docker 會快取，重建只需數十秒。
+## API、Bridge REST 與 ROS 2 Topic 一覽
 
-### 資料備份
+### 1. FastAPI 後端 REST API（Port `8000`，經 Nginx `/api/*` 代理）
 
-```bash
-# 匯出
-docker compose exec db pg_dump -U elevator elevator_monitor > backup.sql
+#### 系統與健康檢查（`routers/system.py`、`main.py`）
 
-# 還原
-docker compose exec -T db psql -U elevator elevator_monitor < backup.sql
-```
-
-### 效能調校要點
-
-| 項目 | 位置 | 建議 |
+| Method | Path | 說明 |
 |---|---|---|
-| 狀態輪詢頻率 | `config.py` `bridge_poll_interval` | 5 秒；心跳正常時可調高 |
-| 心跳逾時判定 | `config.py` `heartbeat_stale_seconds` | 30 秒 |
-| 日誌分頁上限 | `routers/inspections.py` `limit` | 最大 500，避免一次拉太多 |
-| DB 連線池 | `config.py` `db_pool_size` | 預設 5，容器環境足夠 |
+| `GET` | `/` | 服務資訊（名稱、版本、文件與健康檢查路徑） |
+| `GET` | `/api/v1/health` | 整合健康檢查（PostgreSQL + `ros2-bridge`） |
+| `GET` | `/api/v1/system/status` | 取得機器人／FSM 即時狀態（支援 `refresh=true` 強制查詢） |
+| `POST` | `/api/v1/system/heartbeat` | 接收 `ros2-bridge` 主動推播之心跳狀態 |
+| `GET` | `/api/v1/system/bridge/health` | `ros2-bridge` 連線健康狀態 |
+| `POST` | `/api/v1/system/command` | 轉送 9 種控制指令至 `ros2-bridge`（離線時回 `503`） |
+| `GET` | `/api/v1/system/info` | 微服務資料庫與 Bridge 連線資訊 |
 
----
+> 支援的 9 種控制指令：`start_inspection`、`goto_floor`、`stop_inspection`、`pause`、`resume`、`switch_map`、`call_elevator`、`press_button`、`reset_fsm`。
 
+#### 樓層資訊與按鈕特徵（`routers/floors.py`）
 
-| 步驟 | 內容 | 狀態 |
+| Method | Path | 說明 |
 |---|---|---|
-| **Step 1** | 專案骨架、Dockerfile、環境變數 | ✅ 完成 |
-| **Step 2** | PostgreSQL Schema 與種子資料、FastAPI 後端 | ✅ 完成 |
-| **Step 3** | ROS 2 FSM 狀態機（`fsm_node.py`）、按鈕辨識（`button_recognizer.py`） | ✅ 完成 |
-| **Step 4** | Nginx 反向代理、監控儀表板頁面 | ✅ 完成 |
-| **Step 5** | `docker-compose.yml` 整合 4 個微服務 | ✅ 完成 |
-| **Step 6** | 中央大腦：知識共享與按鈕參數自適應閉環 | ✅ 完成 |
-| **WP 0** | 硬體抽象層（HAL）與車載邊緣端預備 | ✅ 完成 |
-| **WP 1** | Digital Twin：Gazebo 數位孿生仿真環境 | ✅ 完成 |
+| `GET` | `/api/v1/floors` | 樓層清單（支援 `active_only`、`has_elevator`、`keyword`） |
+| `GET` | `/api/v1/floors/active` | 機器人目前所在樓層（結合快取與資料庫） |
+| `GET` | `/api/v1/floors/route/plan?from=1F&to=5F` | 跨樓層路徑規劃（同樓層 2 步／跨樓層 8 步） |
+| `GET` | `/api/v1/floors/stats/count` | 樓層總數與含電梯樓層數統計 |
+| `GET` | `/api/v1/floors/{floor_code}` | 單一樓層資訊（不存在回 `404`） |
+| `POST` | `/api/v1/floors` | 新增樓層（重複代號回 `409`） |
+| `PUT` / `PATCH` | `/api/v1/floors/{floor_code}` | 部分更新樓層資訊 |
+| `DELETE` | `/api/v1/floors/{floor_code}` | 刪除樓層（`204`） |
+| `GET` | `/api/v1/floors/{floor_code}/buttons` | 查詢該樓層電梯按鈕特徵（支援 `elevator_id`、`active_only`） |
+| `POST` | `/api/v1/floors/{floor_code}/buttons` | 新增或更新按鈕特徵（Upsert，`201`） |
+| `DELETE` | `/api/v1/floors/{floor_code}/buttons/{button_id}` | 刪除單一按鈕特徵（`204`） |
 
-### Step 3 端到端驗證結果
+#### 巡檢日誌與中央大腦策略（`routers/inspections.py`）
 
-四個容器全部 `healthy`，`GET http://localhost:8080/health` 回傳
-`{ "status": "ok", "fsm_online": true, "fsm_subscribers": 1 }`。
+| Method | Path | 說明 |
+|---|---|---|
+| `POST` | `/api/v1/inspections/logs` | 寫入單筆巡檢日誌，並於按鈕事件觸發中央大腦線上學習 |
+| `POST` | `/api/v1/inspections/logs/batch` | 批次寫入日誌（最多 200 筆）並批次觸發學習 |
+| `GET` | `/api/v1/inspections/logs` | 多條件篩選與分頁查詢（`limit` 1~500） |
+| `GET` | `/api/v1/inspections/latest` | 最新巡檢動態（預設 20 筆） |
+| `GET` | `/api/v1/inspections/tasks` | 巡檢任務彙總（讀取 `v_inspection_summary`） |
+| `GET` | `/api/v1/inspections/summary?days=7` | 成功率與事件／狀態／樓層分布統計 |
+| `GET` | `/api/v1/inspections/policy` | 中央大腦目前按鈕策略與偏移／收斂狀態（支援 `floor_code`、`only_learned`） |
+| `GET` | `/api/v1/inspections/adaptations` | 中央大腦按鈕參數學習稽核歷史（查詢 `detail ? 'central_brain'`） |
+| `GET` / `DELETE` | `/api/v1/inspections/logs/{log_id}` | 查詢或刪除單筆巡檢日誌 |
 
-**1F → 3F → 5F 跨樓層巡檢實測**：完整走過 8 個狀態轉移，
-**29 / 29 筆事件成功寫入 PostgreSQL（0 失敗）**。
+### 2. `bridge_rest_node` 內部 REST 端點（Port `8080`）
 
-### Step 6 中央大腦閉環驗證
+| Method | Path | 說明 |
+|---|---|---|
+| `GET` | `/health` | 回報節點狀態、`ROS_DOMAIN_ID`、`fsm_online` 與訂閱數 |
+| `GET` | `/status` | 回傳 `/robot_status` 快取、uptime 與事件上報計數 |
+| `GET` | `/topics` | 列出橋接核心 Topic 清單 |
+| `POST` | `/api/command` | 驗證指令後發佈 JSON 至 `/inspection/command` |
 
-`amr-proto-01` 回報 `attempt=2`（重試才成功）→ 中央大腦自動更新
-`press 1200→1350ms`、`threshold 0.80→0.79` →
-`amr-proto-02` 首次執行即拉取更新後參數並 `attempt=1` 一次成功。
+### 3. ROS 2 Topic 一覽（對應 `common.py` 與各節點實作）
 
-**防單向漂移驗證**：`2500ms` 經 8 次成功後收斂回 `1420ms`，而非卡在極限值。
-
-驗證腳本：`python scripts/verify_central_brain.py`
-
-### WP 1 Digital Twin 交付內容
-
-| 項目 | 內容 |
-|---|---|
-| 機器人模型 | `urdf/ikea_mecanum_bot.urdf.xacro`（IKEA 三層推車 + 麥克納姆輪 + 相機 + LiDAR + 推桿） |
-| 世界場景 | `worlds/campus_elevator.world`（走廊 + 電梯廳 + 滑門 + 按鈕面板 7 顆） |
-| 電梯模擬 | `elevator_sim_node`（6 狀態機：CLOSED / OPENING / OPEN / CLOSING / MOVING） |
-| 偽感測器 | 偽 LiDAR（門關 1.0m → 門開 3.5m）、偽相機（按鈕點亮） |
-| Launch | `elevator_sim_headless.launch.py`（免 Gazebo）、`gazebo_elevator.launch.py`（完整仿真） |
-| 驗證腳本 | `scripts/verify_digital_twin.py`（7 階段閉環驗證） |
-
-**Headless 閉環的關鍵設計**：電梯門開關完全由 `elevator_sim_node` 決定，
-但資訊一律透過**標準 ROS 2 topic** 流動（`/actuator/cmd`、`/scan`、`/elevator/sim_state`），
-因此 `fsm_node` 的狀態轉移是被**真實觸發**而非腳本強迫呼叫，
-驗證腳本扮演的是「真實感測器」的角色。
-
----
-
-## 十三、技術棧
-
-| 層級 | 技術 |
-|---|---|
-| 前端 | HTML5 / CSS3 / 原生 JavaScript / Nginx 1.25 |
-| 後端 | Python 3.11 / FastAPI 0.111 / SQLAlchemy 2.0 / Pydantic v2 |
-| 資料庫 | PostgreSQL 15 |
-| 中間層 | ROS 2 Humble / rclpy / rosbridge_server / Nav2 / OpenCV |
-| 基礎架構 | Docker / Docker Compose v2 |
+| Topic | 訊息型別 | 發佈端 → 訂閱端 | 用途 |
+|---|---|---|---|
+| `/inspection/command` | `std_msgs/String` (JSON) | `bridge_rest_node` → `fsm_node` | 下達 9 種巡檢控制指令 |
+| `/robot_status` | `std_msgs/String` (JSON) | `fsm_node` → `bridge_rest_node` / `elevator_sim_node` / `rosbridge` | 5 Hz 機器人與 FSM 即時狀態廣播 |
+| `/inspection/event_log` | `std_msgs/String` (JSON) | `fsm_node` → `bridge_rest_node` | 狀態轉移與巡檢稽核事件 |
+| `/elevator/button/request` | `std_msgs/String` (JSON) | `fsm_node` → `button_recognizer` | 按鈕視覺／觸覺確認請求（含中央大腦門檻與按壓時間） |
+| `/elevator/button/result` | `std_msgs/String` (JSON) | `button_recognizer` → `fsm_node` | 雙重確認完整結果與錯誤碼 |
+| `/elevator/vision_result` | `std_msgs/String` (JSON) | `button_recognizer` → 儀表板 / 測試節點 | 視覺階段比對信心度與像素偏移量 |
+| `/actuator/cmd` | `std_msgs/String` (JSON) | `button_recognizer` (HAL) → MCU / `elevator_sim_node` | 線性推桿按壓指令 |
+| `/actuator/status` | `std_msgs/String` (JSON) | MCU / `elevator_sim_node` → `button_recognizer` (HAL) | 微動開關觸覺回饋（`tactile_ok`、`force_kg`） |
+| `/cmd_vel` | `std_msgs/String` (HAL) / `Twist` (Gazebo) | `fsm_node` (HAL) → 底盤 / Gazebo 插件 | 麥克納姆輪全向速度控制（含 `linear.y` 橫移） |
+| `/scan` | `sensor_msgs/LaserScan` / `std_msgs/String` | LiDAR / `elevator_sim_node` → `fsm_node` (HAL) | 2D LiDAR 掃描，以正前方中位數判斷電梯門開關 |
+| `/camera/color/image_raw` | `sensor_msgs/Image` | 相機 / `elevator_sim_node` → `rosbridge` / 前端 | 按鈕面板即時影像串流 |
+| `/elevator/sim_state` | `std_msgs/String` (JSON) | `elevator_sim_node` → `fsm_node` (HAL) | Digital Twin 電梯門、樓層與車廂內外狀態 |
+| `/elevator/door_cmd` | `std_msgs/String` (JSON) | `elevator_sim_node` → Gazebo 門板控制器 | 選配 Gazebo 滑門開關控制 |
 
 ---
 
-## 十四、延伸與參考
+## 已知限制與未來延伸方向
 
-### 後續可改進之處
-
-- **真實感測器串接**：目前按鈕確認為骨架實作，可接入實際的力感測器與行程開關
-- **YOLO 模型訓練**：以實際電梯按鈕影像訓練專用模型，提升複雜光照下的辨識率
-- **影像串流最佳化**：改用 `rosbridge` 的 `image` compression 模式降低頻寬
-- **告警通知**：巡檢失敗時透過 Line Notify / Slack Webhook 主動通知
-- **多機器人調度**：目前鎖定單一 `robot_name`，可擴充為多機器人任務佇列
-
-### 參考資源
-
-- [ROS 2 Humble 官方文件](https://docs.ros.org/en/humble/)
-- [rosbridge_suite 文件](https://github.com/RobotWebTools/rosbridge_suite)
-- [Nav2 文件](https://docs.nav2.org/)
-- [FastAPI 官方教學](https://fastapi.tiangolo.com/tutorial/)
-- [SQLAlchemy 2.0 ORM 快速上手](https://docs.sqlalchemy.org/en/20/orm/quickstart.html)
+- **目前設計邊界**：
+  - `fsm_node.py` 的 `/cmd_vel` 與 `/scan` 目前以 `std_msgs/String` JSON 橋接 HAL（以相容 Headless 測試）；銜接標準 Nav2 / Gazebo 實機驅動時需將發佈型別對應為原生 `geometry_msgs/Twist` 與 `sensor_msgs/LaserScan`。
+  - 前端 `app.js` 雖已訂閱 `/camera/color/image_raw` 並實作 `applyImage()` 供解碼渲染，但 `ws.onmessage` 目前僅針對 `/robot_status` 觸發更新，實機影像渲染需在 `ws.onmessage` 串接影像 topic 或改接壓縮影像（`CompressedImage`）。
+  - `fsm_node.py` 跨樓層模擬包含 5% 隨機樓層不符（`ErrorCode.FLOOR_MISMATCH`）以示範異常處理；正式實機應改由氣壓計／視覺樓層顯示辨識回報實際樓層。
+  - 後端 API 尚未內建使用者驗證（JWT / RBAC），且 `.env` 預設帳密僅供開發示範，正式部署務必更換並搭配 TLS。
+- **未來延伸方向**：
+  - 串接真實 MCU 韌體與 `pyserial` 實測微動開關觸覺回傳，並以實拍電梯按鈕資料訓練輕量 YOLO 模型取代固定模板比對。
+  - 將 Nav2 `map_server` 動態切換服務（`nav2_msgs/srv/LoadMap`）與 AMCL 初始位姿重置正式接線至 `EXITING_ELEVATOR`。
+  - 擴充多機台巡檢任務排程與異常告警 Webhook（Slack / LINE / Email）。
 
 ---
 
-## License
+## 參考資料
 
-本專案為課程作業，僅供學習與研究用途。
+- [ROS 2 Humble Documentation](https://docs.ros.org/en/humble/)
+- [rosbridge_suite](https://github.com/RobotWebTools/rosbridge_suite)
+- [Nav2 Documentation](https://docs.nav2.org/)
+- [FastAPI Documentation](https://fastapi.tiangolo.com/)
+- [SQLAlchemy 2.0 Documentation](https://docs.sqlalchemy.org/en/20/)
+- [PostgreSQL 15 Documentation](https://www.postgresql.org/docs/15/)

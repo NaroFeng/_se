@@ -34,6 +34,30 @@ function h(tag, className, textContent) {
   return el;
 }
 
+/** 行內格式：```lang、`code`、`**bold**` 與中文 `#標籤`，皆以安全 DOM 節點建構。 */
+const INLINE_RE = /(```[A-Za-z]*|`[^`]+`|\*\*[^*]+\*\*|#[一-鿿][一-鿿A-Za-z0-9_]*)/g;
+
+function renderInline(target, raw) {
+  const text = raw == null ? "" : String(raw);
+  text.split(INLINE_RE).forEach((part) => {
+    if (!part) return;
+    if (part.startsWith("```")) {
+      target.append(h("code", "inline-code", part));
+    } else if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) {
+      const inner = part.slice(1, -1);
+      const code = h("code", "inline-code", inner);
+      if (inner.length > 32) code.classList.add("inline-code--wrap");
+      target.append(code);
+    } else if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
+      target.append(h("strong", null, part.slice(2, -2)));
+    } else if (part.length > 1 && part.startsWith("#")) {
+      target.append(h("span", "inline-tag", part));
+    } else {
+      target.append(document.createTextNode(part));
+    }
+  });
+}
+
 /**
  * @param {HTMLElement} container 掛載點
  * @param {object} data { title, subtitle, scenarios: [...] }
@@ -265,7 +289,9 @@ export function createStepDebugger(container, data, options = {}) {
 
     const explain = h("div", "explain-box");
     explain.append(h("h5", null, step && step.step_label ? step.step_label : "重點解讀"));
-    explain.append(h("p", "explain-text", (step && step.explanation) || ""));
+    const p = h("p", "explain-text");
+    renderInline(p, (step && step.explanation) || "");
+    explain.append(p);
     viewEl.append(explain);
   }
 

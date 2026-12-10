@@ -57,7 +57,7 @@ RECOVERY_ALPHA = 0.10         # 收斂時的 EMA 權重（比常規更慢，避�
 
 # 觸發學習的信心度邊際
 BORDERLINE_MARGIN = 0.05      # 低於門檻 + 5% 視為 borderline
-COMFIDENT_MARGIN = 0.15       # 高於門檻 + 15% 視為條件充裕
+CONFIDENT_MARGIN = 0.15       # 高於門檻 + 15% 視為條件充裕
 
 
 @dataclass

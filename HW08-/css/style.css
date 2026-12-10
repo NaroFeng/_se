@@ -961,9 +961,12 @@ button {
 }
 
 .dbg-code .dbg-pane-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   color: #8b949e;
   background: #202329;
-  padding: 7px 12px 0;
+  padding: 7px 12px;
   border-bottom: 1px solid #2c3038;
   margin-bottom: 8px;
 }

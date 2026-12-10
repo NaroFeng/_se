@@ -464,7 +464,7 @@ function renderChapterNav(chapter) {
 
 function renderChapterHeader(chapter, meta, readingMinutes) {
   const head = h("header", "chapter-head");
-  head.append(h("span", "chapter-kicker", `第 ${chapter.number} 章`));
+  head.append(h("span", "chapter-kicker", chapter.number ? `第 ${chapter.number} 章` : "附錄篇"));
   head.append(h("h1", "chapter-title", meta.title || chapter.title));
   head.append(h("p", "chapter-subtitle", chapter.subtitle || ""));
   if (meta.summary) head.append(h("p", "chapter-summary", meta.summary));
