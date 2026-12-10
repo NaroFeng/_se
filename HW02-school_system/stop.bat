@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 REM 停止 5000 port 上的 Flask server
 setlocal
 echo [INFO] 正在停止 5000 port 上的伺服器 ...

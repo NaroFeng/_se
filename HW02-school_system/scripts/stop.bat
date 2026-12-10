@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 REM 停止 NKU portal
 taskkill /F /IM pythonw.exe /FI "WINDOWTITLE eq *app.py*" 2>nul
 taskkill /F /IM python.exe /FI "WINDOWTITLE eq *app.py*" 2>nul
