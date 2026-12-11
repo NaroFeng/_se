@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>現代軟體工程 · 期末成果展示 | 金門大學 資訊工程系</title>
-<meta name="description" content="金門大學資訊工程系 115 學年上學期「現代軟體工程」期末成果展示：9 個專案，涵蓋全端雲端、微服務、測試金字塔與 CLI 套件。">
+<meta name="description" content="金門大學資訊工程系 115 學年上學期「現代軟體工程」期末成果展示：10 個專案，涵蓋底層協定、全端上雲、微服務、三層測試、LLM Agent 與 Lean 4 形式化證明。">
 <meta name="author" content="馮至豪">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="showcase.css">
@@ -22,13 +22,6 @@
       <span class="brand-mark" aria-hidden="true">📚</span>
       <span>現代軟體工程 · 期末成果</span>
     </a>
-    <nav aria-label="主要導覽">
-      <ul class="nav-links">
-        <li><a href="#projects">課程專案</a></li>
-        <li><a href="#about">關於</a></li>
-      </ul>
-    </nav>
-    <a class="nav-cta" href="https://github.com/NaroFeng/_se/" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
   </div>
 </header>
 
@@ -38,36 +31,19 @@
   <!-- ============================ HERO ============================ -->
   <section class="hero">
     <div class="shell">
-      <span class="eyebrow">📚 115 學年上學期 · 期末成果展示</span>
+      <span class="eyebrow">📚 115 學年上學期 · 期末成果展示與課程複習</span>
       <h1>現代軟體工程<br><span class="hl">期末成果展示</span></h1>
+      <div class="hero-meta">
+        <div>國立金門大學 資訊工程系（115 學年上學期）</div>
+        <div>老師：陳鍾誠</div>
+        <div>學生：<strong>馮至豪</strong>（學號 45）</div>
+      </div>
       <p class="hero-sub">
-        國立金門大學 資訊工程系（115 學年上學期）｜指導教授：陳鍾誠｜學生：<strong>馮至豪</strong>（學號 45）<br>
-        從最底層的 HTTP 協定，一路往上蓋到可上雲的全端系統 —— 每一個專案都附上自動化測試作為安全網。
+        從底層 HTTP 封包與 Git 協作出發，經過分層系統、微服務、三層測試與 LLM Agent，一路延伸到 Cloudflare 全端上雲與 Lean 4 形式化證明。
       </p>
       <div class="hero-actions">
-        <a class="btn primary" href="#projects">▶ 瀏覽 9 個專案</a>
+        <button class="btn primary" type="button" id="heroDeckBtn">🎬 開始簡報（10 個專案） <span class="kbd">D</span></button>
         <a class="btn ghost" href="https://github.com/NaroFeng/_se/" target="_blank" rel="noopener noreferrer">查看總 Repo ↗</a>
-      </div>
-
-      <div class="stat-strip">
-        <div class="stat">
-          <div class="stat-k">核心專案</div>
-          <div class="stat-v">9 個</div>
-          <div class="stat-d">8 個課程實作（HW1／HW2／HW3／HW4／HW5／HW6／HW7／HW8）＋ 1 個已上雲的全端 POS 系統</div>
-        </div>
-        <div class="stat">
-          <div class="stat-k">技術涵蓋</div>
-          <div class="stat-v">全端雲端 · 微服務</div>
-          <div class="stat-d">測試金字塔 · CLI 套件 —— 從瀏覽器到 Worker 執行環境、從底層協定到機器人狀態機</div>
-        </div>
-        <div class="stat">
-          <div class="stat-k">程式碼</div>
-          <div class="stat-v">GitHub 公開</div>
-          <div class="stat-d">
-            <a href="https://github.com/NaroFeng/_se/" target="_blank" rel="noopener noreferrer">github.com/NaroFeng/_se ↗</a><br>
-            每個專案皆附原始碼、README 與可重跑的測試
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -79,18 +55,8 @@
         <span class="section-tag">COURSE PROJECTS</span>
         <h2>課程實作專案</h2>
         <p class="section-lead">
-          依序平鋪本學期 9 個專案（HW1 → HW8 ＋ POS 全端系統），每張卡片皆為同等地位。點任一張卡片可開啟「快速摘要」彈窗；
-          彈窗內可用 <span class="kbd">←</span> / <span class="kbd">→</span> 連續切換專案，方便上台不靠滑鼠講解。
+          預設為「簡報逐頁模式」（HW1 → HW9 ＋ POS，共 10 頁），支援 <span class="kbd">←</span> / <span class="kbd">→</span> 換頁、<span class="kbd">N</span> 開關講解提詞與點擊截圖放大；亦可切換至「清單時間軸」一次瀏覽全部專案。
         </p>
-      </div>
-
-      <div class="filter-bar" role="group" aria-label="專案分類篩選">
-        <span class="filter-label">分類篩選</span>
-        <button class="chip" type="button" data-filter="all" aria-pressed="true">全部</button>
-        <button class="chip" type="button" data-filter="web" aria-pressed="false">Web 與系統</button>
-        <button class="chip" type="button" data-filter="ai" aria-pressed="false">AI 與機器人</button>
-        <button class="chip" type="button" data-filter="tool" aria-pressed="false">工具與底層</button>
-        <span class="filter-count" id="filterCount" aria-live="polite">顯示 9 / 9 個專案</span>
       </div>
 
       <div class="projects-layout">
@@ -105,33 +71,32 @@
             <a class="toc-link" href="#proj-hw6"><span class="toc-num">06</span><span class="toc-name">履歷問卷蒐集系統</span></a>
             <a class="toc-link" href="#proj-hw7"><span class="toc-num">07</span><span class="toc-name">html-block-assembler</span></a>
             <a class="toc-link" href="#proj-hw8"><span class="toc-num">08</span><span class="toc-name">從 LLM API 到 Agent</span></a>
-            <a class="toc-link" href="#proj-pos"><span class="toc-num">09</span><span class="toc-name">Cloudflare POS 全端系統</span></a>
+            <a class="toc-link" href="#proj-hw9"><span class="toc-num">09</span><span class="toc-name">Lean 4 形式化證明</span></a>
+            <a class="toc-link" href="#proj-pos"><span class="toc-num">10</span><span class="toc-name">Cloudflare POS 全端系統</span></a>
           </nav>
         </aside>
 
         <div class="grid" id="projectGrid">
 
           <!-- ============ HW1 ============ -->
-          <article class="card" id="proj-hw1" data-category="tool" data-open-modal="hw1">
+          <article class="card" id="proj-hw1" data-category="foundation" data-open-modal="hw1">
             <div class="card-top">
               <span class="card-id">HW1</span>
-              <span class="card-cat">工具與底層</span>
+              <span class="card-cat">① 協定與基建</span>
+              <span class="card-mode">🌐 線上互動頁 + CLI</span>
             </div>
             <h3>寫一個 curl</h3>
+            <div class="card-concept">網路四層模型 · HTTP/1.1 協定無關性</div>
             <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>curl 一直是个黑盒子 —— 不知道它到底送了什麼封包出去，出了問題也無從查起。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>同一個 GET request 用 Bash／Python socket／PowerShell .NET 各手刻一次，逐層看見 TCP／TLS／HTTP。</dd>
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>用三種語言各實作一次相同的 GET 請求，親手走過 TCP 連線、TLS 握手、<code>\r\n\r\n</code> 標頭組裝與 <code>chunked</code> 解碼，體會「換語言不換協定」的底層原理。</dd>
               </div>
             </dl>
             <div class="tags">
               <span class="tag">Bash</span><span class="tag">Python Socket</span><span class="tag">PowerShell .NET</span>
             </div>
-            <div class="card-meta">33 項自動化測試（10 Shell／9 Python／14 PowerShell）</div>
+            <div class="card-meta">33 項跨語言測試（10 Shell／9 Python／14 PowerShell）· 6 張實機截圖</div>
             <div class="card-actions">
               <a class="btn primary sm" href="./HW01-curl/index.html" target="_blank" rel="noopener noreferrer">互動展示頁 ↗</a>
               <button class="btn ghost sm" type="button" data-open-modal="hw1">快速摘要</button>
@@ -140,28 +105,26 @@
           </article>
 
           <!-- ============ HW2 ============ -->
-          <article class="card" id="proj-hw2" data-category="web" data-open-modal="hw2">
+          <article class="card" id="proj-hw2" data-category="architecture" data-open-modal="hw2">
             <div class="card-top">
               <span class="card-id">HW2</span>
-              <span class="card-cat">Web 與系統</span>
+              <span class="card-cat">② 分層與上雲</span>
+              <span class="card-mode">💻 本機全端 + 實機截圖</span>
             </div>
             <h3>金門大學校務系統</h3>
+            <div class="card-concept">四層架構 · 資料驅動 UI · RBAC 防呆</div>
             <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>選單、公告、人員權限散落各處，改一個欄位要動十幾個檔案，沒人敢改、也測不動。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>資料／服務／路由／前端四層分離，選單與權限都變成資料表 CRUD —— 改設定不改程式。</dd>
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>練習將資料、服務、路由與前端元件徹底切離；以資料庫驅動 44 節點遞迴選單與雙模式路由（AJAX Partial 兼顧 F5 重整），並實作依學年即時推算年級、UTF-8 BOM CSV 批次匯入與最後管理員保護。</dd>
               </div>
             </dl>
             <div class="tags">
-              <span class="tag">Flask 3</span><span class="tag">SQLite</span><span class="tag">pytest</span>
+              <span class="tag">Flask 3</span><span class="tag">SQLite</span><span class="tag">Vanilla JS</span><span class="tag">pytest</span>
             </div>
-            <div class="card-meta">pytest 106 ＋ node:test 17 ＋ Playwright E2E 5 支</div>
+            <div class="card-meta">pytest 126 ＋ node:test 17 ＋ Playwright E2E 5 支 · 3000+ 人索引壓測</div>
             <div class="card-actions">
-              <button class="btn primary sm" type="button" data-open-modal="hw2">快速摘要</button>
+              <button class="btn primary sm" type="button" data-open-modal="hw2">實機畫面與摘要</button>
               <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW02-school_system" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             </div>
           </article>
@@ -170,23 +133,25 @@
           <article class="card" id="proj-hw3" data-category="ai" data-open-modal="hw3">
             <div class="card-top">
               <span class="card-id">HW3</span>
-              <span class="card-cat">AI 與機器人</span>
+              <span class="card-cat">④ LLM 與 Agent</span>
+              <span class="card-mode">🌐 線上互動模擬 + 本機</span>
             </div>
             <h3>記憶圖譜 SynapseBrain</h3>
+            <div class="card-concept">情境編譯 · 防禦性 JSON 解析 · 事件驅動衰減</div>
             <dl class="ps">
               <div class="ps-row ps-pain">
                 <dt>解決的痛點</dt>
-                <dd>每個 LLM 都是失憶的；聊天紀錄越存越長，重點反而抓不到，每次都要手貼一大段系統提示。</dd>
+                <dd>每個 LLM 開新對話都是失憶的；聊天紀錄越貼越長，重點反而被稀釋，每次都要手動補系統提示。</dd>
               </div>
               <div class="ps-row ps-solution">
                 <dt>核心解法</dt>
-                <dd>記憶存成帶權重的知識圖譜，編譯成外部 AI 的系統提示，再從回覆中的 <code>brain-update</code> 回寫權重。</dd>
+                <dd>將記憶存成帶權重的圖譜並編譯 Top-N 提示詞；解析 AI 回覆的 <code>brain-update</code> 回寫權重，搭配防禦性解析與事件驅動衰減（保護人設與規則永不淡出）。</dd>
               </div>
             </dl>
             <div class="tags">
-              <span class="tag">FastAPI</span><span class="tag">SQLite</span><span class="tag">Ollama</span>
+              <span class="tag">FastAPI</span><span class="tag">SQLite</span><span class="tag">force-graph v1.52</span><span class="tag">Ollama</span>
             </div>
-            <div class="card-meta">38 個測試函式 · 事件驅動權重衰減</div>
+            <div class="card-meta">38 passed（pytest 沙盒隔離）· 12 條路由 · 動態避埠 8800–8820</div>
             <div class="card-actions">
               <a class="btn primary sm" href="./demos/hw3-synapse.html">互動演示 →</a>
               <button class="btn ghost sm" type="button" data-open-modal="hw3">快速摘要</button>
@@ -195,54 +160,50 @@
           </article>
 
           <!-- ============ HW4 ============ -->
-          <article class="card" id="proj-hw4" data-category="tool" data-open-modal="hw4">
+          <article class="card" id="proj-hw4" data-category="foundation" data-open-modal="hw4">
             <div class="card-top">
               <span class="card-id">HW4</span>
-              <span class="card-cat">工具與底層</span>
+              <span class="card-cat">① 協定與基建</span>
+              <span class="card-mode">🌐 線上 GitHub Pages 教材</span>
             </div>
             <h3>Git &amp; GitHub 協作流程視覺化指南</h3>
+            <div class="card-concept">分散式版本控制 · Fork／PR／Rebase · Git Submodule</div>
             <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>分散式版本控制、Fork／PR 與分支策略對初學者是三套互不相干的黑魔法，合併衝突一出現就完全不知道從哪下手。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>把每一個協作步驟拆成互動式圖解：先看懂流程再照著下指令，順便把 Git Submodule 的整合管理一併收進來。</dd>
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>實跑雙倉庫協作閉環，釐清 <code>origin</code> 與 <code>upstream</code> 分工並從 <code>upstream/main</code> 切出乾淨功能分支發起 PR #1（避免混入個人 <code>main</code> 雜訊），最後將流程畫成手寫 SVG 教材並以 Submodule 掛載回主倉庫。</dd>
               </div>
             </dl>
             <div class="tags">
-              <span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span><span class="tag">Git</span>
+              <span class="tag">Git</span><span class="tag">Fork / PR</span><span class="tag">Submodules</span><span class="tag">Inline SVG</span>
             </div>
-            <div class="card-meta">5 頁互動式教學網頁 · 2 組 Submodule 實作倉庫</div>
+            <div class="card-meta">5 頁純靜態教材（10 張 SVG）· 2 組 Submodule 真實對照倉庫</div>
             <div class="card-actions">
-              <a class="btn primary sm" href="./HW04-github/git-examples/index.html" target="_blank" rel="noopener noreferrer">開啟教學網頁 ↗</a>
+              <a class="btn primary sm" href="https://se-111410545.github.io/git-examples/" target="_blank" rel="noopener noreferrer">開啟線上教材 ↗</a>
               <button class="btn ghost sm" type="button" data-open-modal="hw4">快速摘要</button>
-              <a class="btn ghost sm" href="https://github.com/NaroFeng/git-examples" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW04-github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             </div>
           </article>
 
           <!-- ============ HW5 ============ -->
-          <article class="card" id="proj-hw5" data-category="ai" data-open-modal="hw5">
+          <article class="card" id="proj-hw5" data-category="architecture" data-open-modal="hw5">
             <div class="card-top">
               <span class="card-id">HW5</span>
-              <span class="card-cat">AI 與機器人</span>
+              <span class="card-cat">② 分層與上雲</span>
+              <span class="card-mode">🌐 線上 FSM 模擬 + Docker</span>
             </div>
             <h3>ROS 2 跨樓層巡檢機器人</h3>
+            <div class="card-concept">Docker 微服務 · 9 狀態 FSM · HAL 自動降級</div>
             <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>機器人跨樓層只要一個感測器誤判（面板反光、其實沒按實），就會自信地按錯樓層並卡死。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>視覺＋觸覺雙重確認，失敗就轉 RECOVER；中央大腦再依失敗紀錄自適應門檻與按壓時長。</dd>
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>學習以多容器架構串接反向代理（REST＋WebSocket 雙通道）與機器人狀態機；以視覺＋觸覺雙重確認搭電梯、中央大腦 EMA 雙向調參防漂移，並透過硬體抽象層在無實機時降級搭配 Digital Twin 驗證閉環。</dd>
               </div>
             </dl>
             <div class="tags">
-              <span class="tag">ROS 2 Humble</span><span class="tag">FastAPI</span><span class="tag">PostgreSQL</span>
+              <span class="tag">ROS 2 Humble</span><span class="tag">FastAPI</span><span class="tag">PostgreSQL 15</span><span class="tag">Nginx</span>
             </div>
-            <div class="card-meta">4 個微服務 · 跨樓層實測 29 / 29 事件寫入成功</div>
+            <div class="card-meta">4 微服務 + Edge 模式 · 7 樓 / 49 鈕種子資料 · HAL 實測通過</div>
             <div class="card-actions">
               <a class="btn primary sm" href="./demos/hw5-ros2-fsm.html">互動演示 →</a>
               <button class="btn ghost sm" type="button" data-open-modal="hw5">快速摘要</button>
@@ -251,26 +212,24 @@
           </article>
 
           <!-- ============ HW6 ============ -->
-          <article class="card" id="proj-hw6" data-category="web" data-open-modal="hw6">
+          <article class="card" id="proj-hw6" data-category="quality" data-open-modal="hw6">
             <div class="card-top">
               <span class="card-id">HW6</span>
-              <span class="card-cat">Web 與系統</span>
+              <span class="card-cat">③ 測試與驗證</span>
+              <span class="card-mode">🌐 線上互動模擬 + 本機</span>
             </div>
             <h3>履歷問卷蒐集系統</h3>
+            <div class="card-concept">三層測試金字塔 · 零污染沙盒隔離 · 文件即產品</div>
             <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>人工點測容易漏掉邊界條件，測試一跑就把正式資料庫與上傳資料弄髒，沒人敢再跑第二次。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>業務規則抽成純函式，Unit／API／E2E 三層共用同一份規則，測試全程寫入 <code>tmp_path</code> 沙盒。</dd>
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>將驗證規則抽成零框架相依的純函式（攔截雙副檔名繞過並以 UUID4 改名落地），讓 Unit、API、E2E 三層共用同一份規則且隔離於 <code>tmp_path</code> 沙盒；另建 <code>/test-docs</code> 控制台，實踐「文件本身也要被測試」。</dd>
               </div>
             </dl>
             <div class="tags">
-              <span class="tag">FastAPI</span><span class="tag">sqlite3</span><span class="tag">pytest</span>
+              <span class="tag">FastAPI</span><span class="tag">sqlite3</span><span class="tag">pytest</span><span class="tag">Playwright</span>
             </div>
-            <div class="card-meta">43 個測試函式 · 97 個測試案例</div>
+            <div class="card-meta">97 passed（43 函式）· 94% 語句覆蓋率 · 409 防遞迴保護</div>
             <div class="card-actions">
               <a class="btn primary sm" href="./demos/hw6-test-pyramid.html">互動演示 →</a>
               <button class="btn ghost sm" type="button" data-open-modal="hw6">快速摘要</button>
@@ -279,26 +238,24 @@
           </article>
 
           <!-- ============ HW7 ============ -->
-          <article class="card" id="proj-hw7" data-category="tool" data-open-modal="hw7">
+          <article class="card" id="proj-hw7" data-category="foundation" data-open-modal="hw7">
             <div class="card-top">
               <span class="card-id">HW7</span>
-              <span class="card-cat">工具與底層</span>
+              <span class="card-cat">① 協定與基建</span>
+              <span class="card-mode">📦 npm CLI + 線上模擬</span>
             </div>
             <h3>html-block-assembler</h3>
+            <div class="card-concept">AST 編譯管線 · Offset-Safe 替換 · npm CLI 封裝</div>
             <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>靜態網站想共用 Navbar／Footer，卻得為此導入 React／Vite；不導入就變成改一處要手動改 20 頁。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>建置期把區塊檔組裝成完整網頁，零框架門檻，輸出直接落在根目錄，資源路徑完全不用改。</dd>
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>學習以 DOM/AST 搭配字元掃描器取代脆弱的 Regex，展開 <code>&lt;block&gt;</code>、<code>&lt;slot&gt;</code> 與插值語法並攔截未閉合／循環引用；透過單層平鋪、根目錄單點覆寫與 <code>watch</code> 過濾防無限重編，走完整套 npm 封裝發佈流程。</dd>
               </div>
             </dl>
             <div class="tags">
-              <span class="tag">Node.js 18+</span><span class="tag">node-html-parser</span><span class="tag">npm CLI</span>
+              <span class="tag">Node.js 18+</span><span class="tag">node-html-parser</span><span class="tag">chokidar</span><span class="tag">npm CLI</span>
             </div>
-            <div class="card-meta">已發佈 npm 套件 · 巢狀引用／slot／循環防護</div>
+            <div class="card-meta">npm v1.0.0 已上線 · 24 passed（node --test）· 3 個 CLI 指令</div>
             <div class="card-actions">
               <a class="btn primary sm" href="./demos/hw7-assembler.html">互動演示 →</a>
               <button class="btn ghost sm" type="button" data-open-modal="hw7">快速摘要</button>
@@ -311,23 +268,21 @@
           <article class="card" id="proj-hw8" data-category="ai" data-open-modal="hw8">
             <div class="card-top">
               <span class="card-id">HW8</span>
-              <span class="card-cat">AI 與機器人</span>
+              <span class="card-cat">④ LLM 與 Agent</span>
+              <span class="card-mode">🌐 線上可讀離線 PWA</span>
             </div>
             <h3>從 LLM API 到 Agent：系統介面與迴圈設計</h3>
+            <div class="card-concept">無狀態協定 · Function Calling · Agent 迴圈 · 離線 PWA</div>
             <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>官方文件只給 happy path —— 真串起來才發現無狀態計費、<code>tool_call_id</code> 因果配對、while 迴圈熔斷與路徑沙盒都得自己踩過。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>純靜態離線 PWA 技術書，用一個極簡 Python 專案貫穿全書，每個環節都附嵌入式步進除錯器可直接看原始 OpenAI JSON。</dd>
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>把研讀 LLM 底層協定的筆記寫成零框架互動電子書，透視無狀態 <code>messages[]</code> 帶來的 Token 膨脹、<code>tool_call_id</code> 因果配對、迴圈熔斷與路徑沙盒；同步練習 Network-First 快取策略與瀏覽器端純離線 SVG QR Code。</dd>
               </div>
             </dl>
             <div class="tags">
-              <span class="tag">Vanilla JS (ES Module)</span><span class="tag">PWA / Service Worker</span><span class="tag">Function Calling</span><span class="tag">Agent Loop</span>
+              <span class="tag">Vanilla JS (ESM)</span><span class="tag">PWA / SW v6</span><span class="tag">Function Calling</span><span class="tag">Offline QR</span>
             </div>
-            <div class="card-meta">7 章 + 附錄 · 55 行零框架最小 Agent · 100% 離線 PWA</div>
+            <div class="card-meta">7 章 + 附錄 · 69 步 Wire JSON · 79 行最小 Agent · 22 項離線快取</div>
             <div class="card-actions">
               <a class="btn primary sm" href="./HW08-/index.html" target="_blank" rel="noopener noreferrer">閱讀技術書 ↗</a>
               <button class="btn ghost sm" type="button" data-open-modal="hw8">快速摘要</button>
@@ -335,29 +290,53 @@
             </div>
           </article>
 
+          <!-- ============ HW9 ============ -->
+          <article class="card" id="proj-hw9" data-category="quality" data-open-modal="hw9">
+            <div class="card-top">
+              <span class="card-id">HW9</span>
+              <span class="card-cat">③ 測試與驗證</span>
+              <span class="card-mode">🎬 研究筆記 + 1080p 實錄</span>
+            </div>
+            <h3>Lean 4 與 mini-lean-lib 形式化證明</h3>
+            <div class="card-concept">Curry–Howard 對應 · 型別檢查核心 · 公理透明稽核</div>
+            <dl class="ps">
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>探索超越抽樣測試的數學級驗證：理解「命題即型別、證明即函式」，對照 Tactics Mode 與 Term Mode 消滅待證目標至 <code>No goals</code>，並透過 <code>#print axioms</code> 確認無 <code>sorryAx</code> 作弊依賴。</dd>
+              </div>
+            </dl>
+            <div class="tags">
+              <span class="tag">Lean 4</span><span class="tag">mini-lean-lib</span><span class="tag">Curry–Howard</span><span class="tag">Axiom Audit</span>
+            </div>
+            <div class="card-meta">約 1,200 定理架構分析 · 4 條透明公理 · 25 秒 1080p 實作錄影</div>
+            <div class="card-actions">
+              <button class="btn primary sm" type="button" data-open-modal="hw9">觀看演示與摘要</button>
+              <a class="btn ghost sm" href="https://live.lean-lang.org/#codez=C4Cwpg9gTmC2AEBjEBDAlgOwPpgB4tgAcAbMeACgEF4AheAYXgBF4AueABSgkIEoAoeEIohKddtUBJhLQHCRNJo3Z1pLafVnDyotvEqah2luya9dSgLzwARgE9B8VADcyIcbTZXRdUQ7wpEYEcFRjdHJiA" target="_blank" rel="noopener noreferrer">Lean Live ↗</a>
+              <a class="btn ghost sm" href="https://github.com/NaroFeng/_se/tree/main/HW09-minilean_learn" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </article>
+
           <!-- ============ POS ============ -->
-          <article class="card" id="proj-pos" data-category="web" data-open-modal="pos">
+          <article class="card" id="proj-pos" data-category="architecture" data-open-modal="pos">
             <div class="card-top">
               <span class="card-id">POS</span>
-              <span class="card-cat">Web 與系統</span>
+              <span class="card-cat">② 分層與上雲</span>
+              <span class="card-mode">🌐 已上雲 Live Demo</span>
             </div>
             <h3>Cloudflare POS ＆ Online Ordering System</h3>
+            <div class="card-concept">雙軌架構抽象 · 憑證安全 · 權限隔離與冪等遷移</div>
             <dl class="ps">
-              <div class="ps-row ps-pain">
-                <dt>解決的痛點</dt>
-                <dd>本機開發好好的，一部署到 Worker 就壞 —— 因為 <code>workerd</code> 根本沒有檔案系統，圖片無處可放。</dd>
-              </div>
-              <div class="ps-row ps-solution">
-                <dt>核心解法</dt>
-                <dd>用 <code>FileStorage</code> 介面統一兩種儲存：本機寫磁碟、雲端寫 D1 base64，同一份 <code>src/</code> 不改一行。</dd>
+              <div class="ps-row ps-learn">
+                <dt>學習重點</dt>
+                <dd>體會本機與雲端邊緣環境（<code>workerd</code> 無檔案系統）的落差，抽離 <code>FileStorage</code> 抽象層統一本機磁碟與 D1 base64 儲存使 <code>src/</code> 零分支；同時實作 <code>bcryptjs</code>＋索引加速、遠端權限隔離與冪等資料庫遷移。</dd>
               </div>
             </dl>
             <div class="tags">
               <span class="tag">Hono (Workers)</span><span class="tag">Cloudflare D1</span><span class="tag">React</span><span class="tag">Node.js</span>
             </div>
-            <div class="card-meta">已上雲 Live Demo · v1.2.0 · 4 級角色權限 · 5 個冪等 D1 遷移檔</div>
+            <div class="card-meta">已上雲 Live Demo · v1.2.0 · 4 級角色權限 · 5 支冪等遷移檔</div>
             <div class="card-actions">
-              <a class="btn primary sm" href="https://pos-api.s111410545.workers.dev/order" target="_blank" rel="noopener noreferrer">Live Demo ↗</a>
+              <a class="btn primary sm" href="https://pos-api.s111410545.workers.dev/pos" target="_blank" rel="noopener noreferrer">Live Demo ↗</a>
               <button class="btn ghost sm" type="button" data-open-modal="pos">快速摘要</button>
               <a class="btn ghost sm" href="https://github.com/se-111410545/cloudflare_web" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             </div>
@@ -388,22 +367,23 @@
             <div class="kv-row"><div class="kv-k">總 Repo</div><div class="kv-v"><a href="https://github.com/NaroFeng/_se/" target="_blank" rel="noopener noreferrer">github.com/NaroFeng/_se ↗</a></div></div>
           </div>
           <p class="keynote">
-            期末展示平鋪 <strong>9 個專案</strong>；每個專案的技術細節都以原始碼 README 為唯一事實來源，
-            頁面上的數據皆可對回 repository 驗證。
+            期末展示完整收錄 <strong>10 個專案</strong>；每個專案的架構、數據與測試結果皆對照各資料夾 README 與實測輸出，
+            全部可於 repository 重現驗證。
           </p>
         </div>
 
         <div class="panel">
           <h3>🗓️ 作業歷程</h3>
           <div class="timeline">
-            <div class="tl-item"><div class="tl-w">HW1</div><div><div class="tl-t">寫一個 curl</div><div class="tl-d">從殼層到底層，重新理解 HTTP 協定</div></div></div>
-            <div class="tl-item"><div class="tl-w">HW2</div><div><div class="tl-t">金門大學校務系統</div><div class="tl-d">分層架構、權限模型、批次匯入與自動化測試</div></div></div>
-            <div class="tl-item"><div class="tl-w">HW3</div><div><div class="tl-t">記憶圖譜 SynapseBrain</div><div class="tl-d">個人情境編譯器與本機記憶圖譜</div></div></div>
-            <div class="tl-item"><div class="tl-w">HW4</div><div><div class="tl-t">Git &amp; GitHub 協作流程視覺化指南</div><div class="tl-d">Fork／PR／分支策略互動式圖解教材</div></div></div>
-            <div class="tl-item"><div class="tl-w">HW5</div><div><div class="tl-t">ROS 2 跨樓層巡檢機器人</div><div class="tl-d">微服務架構、FSM 建模與 Digital Twin 仿真</div></div></div>
-            <div class="tl-item"><div class="tl-w">HW6</div><div><div class="tl-t">履歷問卷蒐集系統</div><div class="tl-d">Unit／Web API／E2E 三層測試金字塔</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW1</div><div><div class="tl-t">寫一個 curl</div><div class="tl-d">從殼層到底層，跨語言手刻 HTTP/1.1 協定</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW2</div><div><div class="tl-t">金門大學校務系統</div><div class="tl-d">四層分層架構、RBAC、CSV 批次匯入與三層測試</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW3</div><div><div class="tl-t">記憶圖譜 SynapseBrain</div><div class="tl-d">個人情境編譯器、防禦性解析與本機記憶圖譜</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW4</div><div><div class="tl-t">Git &amp; GitHub 協作流程視覺化指南</div><div class="tl-d">雙倉庫 Fork／PR 實戰、純 SVG 教材與 Submodule</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW5</div><div><div class="tl-t">ROS 2 跨樓層巡檢機器人</div><div class="tl-d">Docker 微服務、9 狀態 FSM、HAL 與 Digital Twin</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW6</div><div><div class="tl-t">履歷問卷蒐集系統</div><div class="tl-d">Unit／Web API／E2E 三層測試金字塔（97 案例）</div></div></div>
             <div class="tl-item"><div class="tl-w">HW7</div><div><div class="tl-t">html-block-assembler</div><div class="tl-d">發佈至 npm 的建置期 HTML 區塊組裝 CLI</div></div></div>
-            <div class="tl-item"><div class="tl-w">HW8</div><div><div class="tl-t">從 LLM API 到 Agent：系統介面與迴圈設計</div><div class="tl-d">純靜態離線 PWA 技術書與嵌入式步進除錯器</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW8</div><div><div class="tl-t">從 LLM API 到 Agent：系統介面與迴圈設計</div><div class="tl-d">純靜態離線 PWA 技術書與 69 步 Wire JSON 除錯器</div></div></div>
+            <div class="tl-item"><div class="tl-w">HW9</div><div><div class="tl-t">Lean 4 與 mini-lean-lib 形式化證明</div><div class="tl-d">Curry–Howard 型別論、公理透明稽核與線上實錄</div></div></div>
             <div class="tl-item"><div class="tl-w">POS</div><div><div class="tl-t">Cloudflare POS 點餐系統 v1.2.0</div><div class="tl-d">雙軌架構全端上雲 POS 與線上點餐系統</div></div></div>
           </div>
         </div>
@@ -417,7 +397,7 @@
   <div class="footer-inner">
     <p>現代軟體工程 · 115 上 · 金門大學資訊工程系 · 期末成果展示</p>
     <p>
-      簡報快捷鍵：<span class="kbd">Esc</span> 關閉彈窗　<span class="kbd">←</span> <span class="kbd">→</span> 切換專案
+      簡報快捷鍵：<span class="kbd">D</span> 簡報模式　<span class="kbd">N</span> 複習提詞　<span class="kbd">←</span> <span class="kbd">→</span> 換頁　<span class="kbd">Esc</span> 關閉
       ｜ <a href="https://github.com/NaroFeng/_se/" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
     </p>
   </div>
@@ -433,12 +413,22 @@
         <p id="modalPosition">專案定位</p>
       </div>
       <div class="modal-tools">
-        <span class="counter" id="modalCounter" aria-live="polite">1 / 9</span>
+        <span class="counter" id="modalCounter" aria-live="polite">1 / 10</span>
         <button class="icon-btn" type="button" id="modalClose" aria-label="關閉（Esc）">✕</button>
       </div>
     </div>
 
     <div class="modal-body">
+      <section class="m-sec" id="modalMediaSec" hidden>
+        <h4>實機畫面與演示</h4>
+        <div class="modal-media" id="modalMedia"></div>
+      </section>
+
+      <details class="modal-notes" id="modalNotes" hidden>
+        <summary id="modalNotesSummary">📝 講解口白與複習關鍵字</summary>
+        <div class="modal-notes-body" id="modalNotesBody"></div>
+      </details>
+
       <section class="m-sec">
         <h4>核心架構亮點</h4>
         <ul id="modalHighlights"></ul>
@@ -463,6 +453,15 @@
         <span class="kbd">Esc</span> 關閉　<span class="kbd">←</span> <span class="kbd">→</span> 切換專案
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ============================ LIGHTBOX ============================ -->
+<div class="lightbox" id="imgLightbox" hidden role="dialog" aria-modal="true" aria-label="放大檢視截圖">
+  <img id="lightboxImg" src="" alt="">
+  <div class="lightbox-bar">
+    <span id="lightboxCap"></span>
+    <button class="lightbox-close" type="button" id="lightboxClose">關閉 (Esc)</button>
   </div>
 </div>
 

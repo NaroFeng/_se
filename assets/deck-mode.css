@@ -22,12 +22,24 @@
 .dm-seg-btn:hover { color: #0f172a; }
 .dm-seg-btn.is-active { background: #1d4ed8; color: #fff; box-shadow: 0 2px 6px rgba(29, 78, 216, .28); }
 .dm-seg-btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.dm-bar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dm-notes-btn {
+  appearance: none; display: inline-flex; align-items: center; height: 44px;
+  border: 1px solid #cbd5e1; border-radius: 9px;
+  background: #f8fafc; color: #334155; font: inherit; font-size: .86rem;
+  font-weight: 700; padding: 0 14px; cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s;
+}
+.dm-notes-btn:hover { border-color: #d97706; color: #92400e; background: #fffbeb; }
+.dm-notes-btn[aria-pressed="true"] {
+  background: #fef3c7; border-color: #f59e0b; color: #92400e;
+}
 .dm-hint { font-size: .8rem; color: #64748b; letter-spacing: .02em; white-space: nowrap; }
 .dm-hidden { display: none !important; }
 
 /* ---------- 舞台 .dm-stage（淡入動畫以 transition 實作，無 keyframes） ---------- */
 .dm-stage {
-  padding: 28px 32px 26px; border: 1px solid #e2e8f0; border-radius: 18px;
+  padding: 22px 28px 20px; border: 1px solid #e2e8f0; border-radius: 18px;
   background: #fff; color: #0f172a; box-shadow: 0 18px 44px rgba(15, 23, 42, .10);
   opacity: 0; transform: translateY(8px);
   transition: opacity .24s ease, transform .24s ease;
@@ -55,12 +67,62 @@
 
 /* ---------- 主體：桌機雙欄（1.35fr / 1fr） ---------- */
 .dm-body {
-  display: grid; grid-template-columns: 1.35fr 1fr; gap: 26px; align-items: start;
+  display: grid; grid-template-columns: 1.2fr 1fr; gap: 26px; align-items: start;
 }
+.dm-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dm-badge {
   display: inline-block; padding: 4px 12px; border-radius: 999px;
   background: #eef2ff; color: #3730a3; font-size: .78rem; font-weight: 700; letter-spacing: .06em;
 }
+.dm-pillar-pill {
+  display: inline-block; padding: 4px 10px; border-radius: 999px;
+  background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
+  font-size: .76rem; font-weight: 700;
+}
+.dm-mode-pill {
+  display: inline-block; padding: 4px 10px; border-radius: 999px;
+  background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857;
+  font-size: .76rem; font-weight: 700;
+}
+.dm-concept {
+  margin: 0 0 10px; font-size: .88rem; font-weight: 700; color: #2563eb;
+}
+.dm-notes {
+  margin-top: 16px; padding: 12px 15px; border-radius: 12px;
+  background: #fffbeb; border: 1px solid #fde68a; color: #78350f;
+}
+.dm-notes-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: .82rem; font-weight: 800; color: #b45309; margin-bottom: 6px;
+}
+.dm-notes-pitch { font-size: .92rem; line-height: 1.68; color: #334155; margin: 0; }
+.dm-notes-kws { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dm-notes-kw {
+  padding: 2px 9px; border-radius: 999px; background: #fff; border: 1px solid #fcd34d;
+  font-family: ui-monospace, Consolas, monospace; font-size: .76rem; font-weight: 700; color: #92400e;
+}
+.dm-media { margin-bottom: 14px; }
+.dm-media-frame {
+  border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #f1f5f9;
+}
+.dm-media-frame img {
+  display: block; width: 100%; height: 210px; object-fit: cover; object-position: top center;
+  cursor: zoom-in; background: #f1f5f9;
+}
+.dm-media-frame video {
+  display: block; width: 100%; max-height: 240px; background: #000;
+}
+.dm-media-cap {
+  padding: 7px 11px; background: #f8fafc; border-top: 1px solid #e2e8f0;
+  font-size: .78rem; color: #475569; display: flex; justify-content: space-between; gap: 8px;
+}
+.dm-media-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dm-media-thumb {
+  appearance: none; border: 1px solid #cbd5e1; border-radius: 7px;
+  background: #fff; color: #475569; font: inherit; font-size: .75rem; font-weight: 700;
+  padding: 4px 9px; cursor: pointer;
+}
+.dm-media-thumb.is-active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 .dm-title {
   margin: 12px 0 8px; font-size: clamp(1.6rem, 3.2vw, 2.4rem);
   line-height: 1.2; font-weight: 800; color: #0f172a;
@@ -73,14 +135,14 @@
   padding: 1px 5px; border: 1px solid #e2e8f0; border-radius: 5px;
   background: #f1f5f9; color: #b45309; font-size: .88em;
 }
-.dm-metrics { display: grid; gap: 10px; }
+.dm-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .dm-metric {
-  padding: 10px 14px; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb;
+  padding: 9px 12px; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb;
   border-radius: 10px; background: #f8fafc;
 }
-.dm-metric-v { font-size: 1.15rem; font-weight: 800; color: #0f172a; }
-.dm-metric-k { margin-top: 2px; font-size: .82rem; color: #64748b; }
-.dm-tech { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.dm-metric-v { font-size: 1.05rem; font-weight: 800; color: #0f172a; }
+.dm-metric-k { margin-top: 2px; font-size: .78rem; color: #64748b; line-height: 1.45; }
+.dm-tech { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
 .dm-tech-tag {
   padding: 5px 12px; border: 1px solid #e2e8f0; border-radius: 999px;
   background: #f1f5f9; color: #334155; font-size: .82rem; font-weight: 600;

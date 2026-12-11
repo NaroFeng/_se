@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>互動演示 · html-block-assembler | 現代軟體工程</title>
-<meta name="description" content="html-block-assembler 建置期 HTML 區塊組裝 CLI 的即時組裝沙盒：改左側區塊，右側立刻看到編譯結果。">
+<meta name="description" content="html-block-assembler 建置期 HTML 區塊組裝 CLI 的即時組裝沙盒：改左側區塊，右側立刻看到編譯結果與循環／語法檢查。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../showcase.css">
 <style>
 /* ---------- 本頁專用 ---------- */
 .asm-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
 .asm-layout > * { min-width: 0; }
-.asm-col { display: grid; gap: 18px; }
+.asm-col { display: grid; gap: 16px; }
 .asm-editor-label {
   display: flex; align-items: center; gap: 8px;
   font-family: var(--mono); font-size: .8rem; color: var(--text-mute);
@@ -20,13 +20,13 @@
 }
 .asm-editor-label b { color: var(--text); font-weight: 700; }
 .asm-editor-label .badge {
-  margin-left: auto; padding: 1px 8px; border-radius: 5px;
+  margin-left: auto; padding: 2px 9px; border-radius: 999px;
   background: var(--accent-sf); border: 1px solid var(--accent-bd);
   color: var(--accent-hv); font-size: .72rem; font-weight: 700;
 }
 .asm-editor { border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; }
-.asm-editor textarea { min-height: 200px; }
-.asm-editor.asm-tall textarea { min-height: 260px; }
+.asm-editor textarea { min-height: 190px; }
+.asm-editor.asm-tall textarea { min-height: 255px; }
 
 .asm-out { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .asm-preview {
@@ -34,17 +34,24 @@
 }
 .asm-preview-wrap { padding: 0; }
 
-/* 程式碼高亮配色 */
 .code-body.is-dark .t { color: #7DD3FC; }
 .code-body.is-dark .a { color: #93C5FD; }
 .code-body.is-dark .v { color: #A5B4FC; }
 .code-body.is-dark .p { color: #FCD34D; }
 .code-body.is-dark .c { color: #64748B; font-style: italic; }
 
+.asm-toggle {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-2);
+  background: var(--bg-soft); font-family: var(--mono); font-size: .8rem;
+  font-weight: 700; color: var(--text-mid); cursor: pointer; user-select: none;
+}
+.asm-toggle input { accent-color: var(--accent); cursor: pointer; }
+
 .asm-steps { margin-top: 22px; }
 .asm-step {
   display: grid; grid-template-columns: 30px 1fr; gap: 14px;
-  padding: 14px 0; border-bottom: 1px dashed var(--border);
+  padding: 13px 0; border-bottom: 1px dashed var(--border);
 }
 .asm-step:last-child { border-bottom: 0; }
 .asm-num {
@@ -53,14 +60,14 @@
   background: var(--accent-sf); border: 1px solid var(--accent-bd);
   color: var(--accent-hv); font-weight: 800; font-size: .84rem;
 }
-.asm-step h4 { font-size: 1rem; margin-bottom: 4px; }
-.asm-step p { color: var(--text-mid); font-size: .93rem; line-height: 1.75; }
-.asm-step code { background: var(--bg-soft); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; color: var(--accent-hv); font-size: .88em; }
+.asm-step h4 { font-size: .98rem; margin-bottom: 4px; }
+.asm-step p { color: var(--text-mid); font-size: .92rem; line-height: 1.72; }
+.asm-step code { background: var(--bg-soft); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; color: var(--accent-hv); font-size: .86em; }
 
 .install-box {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
   background: var(--bg-code); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 16px 18px;
+  border-radius: var(--radius); padding: 15px 18px;
 }
 .install-box code { color: #93C5FD; font-size: .92rem; background: none; border: 0; padding: 0; }
 .install-box .btn.ghost { background: #1E293B; color: #E2E8F0; border-color: #334155; }
@@ -75,10 +82,12 @@
 <!-- ============================ NAV ============================ -->
 <header class="nav demo-nav">
   <div class="nav-inner">
-    <a class="back-link" href="../index.html">← 返回期末總覽</a>
-    <span class="demo-title">html-block-assembler<small>HW7 · 建置期 HTML 區塊組裝 CLI</small></span>
-    <a class="nav-cta" href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npm ↗</a>
-    <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <a class="back-link" href="../index.html#deckBar">← 返回期末總覽</a>
+    <span class="demo-title">html-block-assembler<small>HW7 · 建置期 HTML 區塊組裝 CLI（v1.0.0）</small></span>
+    <div class="demo-nav-actions">
+      <a class="nav-cta" href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npm ↗</a>
+      <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </div>
   </div>
 </header>
 
@@ -86,27 +95,16 @@
 <section class="demo-hero">
   <div class="shell">
     <span class="section-tag">INTERACTIVE DEMO · HW7</span>
-    <h1>改左邊，右邊立刻長出來</h1>
+    <h1>改左邊，右邊立刻組裝輸出</h1>
     <p class="lead">
-      這是一個 <strong>建置期</strong> 的 HTML 區塊組裝沙盒。下方左側的兩個原始碼區塊可以直接編輯，
-      右側會即時重新編譯並渲染 —— 完全等同於真的跑一次 <code>html-block build</code>。
+      建置期 HTML 區塊組裝沙盒：直接編輯左側區塊或頁面，右側即時重新編譯並渲染 —— 行為對齊真實 <code>lib/compiler.js</code>（含 24 項 <code>node --test</code> 驗證）。
     </p>
 
-    <div class="why-how">
-      <div class="callout pain">
-        <div class="co-label">為什麼做這個？（痛點）</div>
+    <div class="learn-box">
+      <div class="callout accent">
+        <div class="co-label">學習重點</div>
         <div class="co-body">
-          靜態網站想共用 Navbar／Footer／卡片，卻得為此導入 React + Vite —— 一個只有三頁的研討會網站，
-          為了一個共用的導覽列多背一整套工具鏈。<strong>不導入的話，就變成「改一處要手動改 20 頁」</strong>：
-          改個電話號碼要開 20 個檔案，漏一個就是線上資訊不一致。
-        </div>
-      </div>
-      <div class="callout solution">
-        <div class="co-label">怎麼解決？（核心機制）</div>
-        <div class="co-body">
-          把重複片段拆成獨立的<strong>區塊檔</strong>，頁面只用一行
-          <code>&lt;block src="nav.html"&gt;&lt;/block&gt;</code> 引用；建置時把區塊展開、屬性插值、slot 插槽填入，
-          輸出直接落在專案根目錄。<strong>零框架門檻、資源路徑完全不用改</strong>。
+          學習以 DOM/AST（<code>node-html-parser</code>）與原始碼字元掃描取代脆弱的 Regex，展開 <code>&lt;block&gt;</code>、<code>&lt;slot&gt;</code> 與 <code>{{key | 預設值}}</code> 插值，並攔截自閉合／未閉合與循環引用；搭配單層平鋪、根目錄單點覆寫與 <code>watch</code> 排除輸出目錄防無限迴圈，完整走過封裝發佈 npm CLI 的工程流程。
         </div>
       </div>
     </div>
@@ -118,10 +116,14 @@
   <div class="shell">
 
     <div class="demo-toolbar">
-      <button class="btn warn" type="button" id="btnCycle">⚡ 模擬循環引用錯誤（A → B → A）</button>
-      <button class="btn ghost" type="button" id="btnReset">↺ 還原原始範例</button>
+      <button class="btn warn sm" type="button" id="btnCycle">⚡ 循環引用示範 (A→B→A)</button>
+      <button class="btn danger sm" type="button" id="btnSyntax">🚫 自閉合語法錯誤</button>
+      <button class="btn ghost sm" type="button" id="btnReset">↺ 還原範例</button>
+      <label class="asm-toggle" title="等同 CLI 參數 --no-comments">
+        <input type="checkbox" id="chkNoComments"> --no-comments
+      </label>
       <span class="spacer"></span>
-      <span class="demo-note" style="margin:0">組裝結果即時更新 · 零外部依賴 · 純前端模擬</span>
+      <span class="demo-note" style="margin:0">即時編譯 · 純前端模擬</span>
     </div>
 
     <div class="asm-layout">
@@ -143,14 +145,11 @@
         </div>
 
         <div class="callout accent">
-          <div class="co-label">試試看</div>
-          <div class="co-body" style="font-size:.93rem">
-            ① 在 <code>src/pages/index.html</code> 把 <code>&lt;block src="nav.html" brand="MySite" title="首頁"&gt;</code>
-            的 <code>title="首頁"</code> 改成 <code>title="作品集"</code> —— 右邊的編譯輸出與渲染預覽會立刻跟著變。
-            ② 在 <code>src/blocks/nav.html</code> 把 <code>{{title | 首頁}}</code> 改掉，同時把頁面上傳入的
-            <code>title</code> 屬性刪掉，就會看到<strong>預設值</strong>生效。
-            ③ 把 <code>&lt;block src="nav.html"&gt;</code> 寫成 <code>&lt;block src="nav.html" /&gt;</code>，
-            就會看到「嚴格語法規範」如何擋下這個危險寫法。
+          <div class="co-label">互動試玩</div>
+          <div class="co-body" style="font-size:.91rem">
+            ① 把 <code>title="首頁"</code> 改成 <code>title="作品集"</code>，觀察右側 HTML 與渲染預覽同步更新。<br>
+            ② 勾選上方 <code>--no-comments</code>，觀察 <code>[BLOCK START/END]</code> 邊界註解即時開關。<br>
+            ③ 點「⚡ 循環引用示範」或「🚫 自閉合語法錯誤」，觀察紅框容錯且後續頁面內容不被吞掉。
           </div>
         </div>
       </div>
@@ -194,26 +193,26 @@
 
     <!-- ============ 機制說明 ============ -->
     <div class="panel asm-steps">
-      <h3>🧩 三個關鍵機制</h3>
+      <h3>🧩 三個關鍵編譯機制</h3>
       <div class="asm-step">
         <div class="asm-num">1</div>
         <div>
           <h4>屬性插值與預設值</h4>
-          <p><code>{{title}}</code> 取自 <code>&lt;block&gt;</code> 上的同名屬性；<code>{{title | 首頁}}</code> 在沒傳屬性時使用預設值；兩者都沒有就清成空字串，絕不殘留 <code>{{...}}</code>。</p>
+          <p><code>{{title}}</code> 取自 <code>&lt;block&gt;</code> 同名屬性；<code>{{title | 首頁}}</code> 在未傳屬性時使用預設值；頁面層級最後清理所有殘留佔位符。</p>
         </div>
       </div>
       <div class="asm-step">
         <div class="asm-num">2</div>
         <div>
-          <h4>&lt;slot&gt; 內容插槽</h4>
-          <p>區塊檔裡放一個 <code>&lt;slot&gt;</code> 就能接收外部傳入的內容；沒傳入時保留區塊裡的預設內容。你可以在左側把 <code>card.html</code> 的插槽預設文字改掉看看差異。</p>
+          <h4>&lt;slot&gt; 內容插槽與嚴格語法掃描</h4>
+          <p>有傳子元素即取代 <code>&lt;slot&gt;</code>，未傳則保留預設內容；字元掃描器跳過 HTML 註解並精準攔截自閉合 <code>&lt;block /&gt;</code> 與未閉合寫法，絕不吞掉後續內容。</p>
         </div>
       </div>
       <div class="asm-step">
         <div class="asm-num">3</div>
         <div>
-          <h4>循環引用防護</h4>
-          <p>展開時沿著呼叫鏈追蹤，一旦發現重複就印出鏈路並中止該區塊的展開，<strong>不會卡死也不會無限遴圈</strong>。按上方的「模擬循環引用錯誤」按鈕親眼看看。</p>
+          <h4>循環引用防護與 Watch 防無限迴圈</h4>
+          <p>展開時追蹤 <code>context.chain</code> 呼叫鏈，偵測重複即印出鏈路並中止展開，<strong>不會卡死也不會無限迴圈</strong>；<code>watcher.js</code> 亦排除輸出目錄避免重編循環。</p>
         </div>
       </div>
     </div>
@@ -221,17 +220,17 @@
     <!-- ============ 安裝 ============ -->
     <div class="panel" style="margin-top:22px">
       <h3>📦 安裝與使用</h3>
-      <div class="install-box" style="margin-top:16px">
+      <div class="install-box" style="margin-top:14px">
         <code id="installCmd">npm install -D html-block-assembler</code>
         <button class="btn ghost sm" type="button" id="btnCopy">複製指令</button>
         <span class="demo-note" style="margin:0;color:#94A3B8">
-          之後 <code>npx html-block init</code> → <code>npx html-block build</code> → <code>npx html-block watch</code>
+          <code>npx html-block init</code> → <code>npx html-block build</code> → <code>npx html-block watch</code>
         </span>
       </div>
       <p class="demo-note">
-        套件已正式發佈至 npm：<a href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npmjs.com/package/html-block-assembler ↗</a>
+        npm 套件：<a href="https://www.npmjs.com/package/html-block-assembler" target="_blank" rel="noopener noreferrer">npmjs.com/package/html-block-assembler ↗</a>
         ｜原始碼：<a href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">github.com/NaroFeng/_se/tree/main/HW07- ↗</a>
-        ｜本沙盒為純前端模擬，實作語意對齊原始碼 <code>lib/compiler.js</code>（DOM 展開、字元掃描語法檢查、呼叫鏈循環防護）。
+        ｜僅 3 項執行期依賴（<code>node-html-parser</code>、<code>chokidar</code>、<code>picocolors</code>）與 24 項 <code>node --test</code> 全過。
       </p>
     </div>
 
@@ -241,7 +240,7 @@
 <footer class="footer">
   <div class="footer-inner">
     <p>現代軟體工程 · 期末成果展示 · HW7 互動演示</p>
-    <p><a href="../index.html">← 返回期末總覽</a></p>
+    <p><a href="../index.html#deckBar">← 返回期末總覽</a> ｜ <a href="https://github.com/NaroFeng/_se/tree/main/HW07-" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a></p>
   </div>
 </footer>
 
@@ -249,9 +248,8 @@
 (function () {
   "use strict";
 
-  /* ==========================================================
-     沙盒資料（區塊檔內容取自 hw7-assembler 的 init.js 範例）
-     ========================================================== */
+  var WARNING_BANNER = '<!-- ⚠️ 警告：此檔案由 html-block 自動組裝生成，請勿直接修改！請至 src/pages/index.html 進行編輯 ⚠️ -->\n';
+
   var DEFAULT_NAV = [
     '<nav class="navbar">',
     '  <a class="navbar-brand" href="index.html">{{brand | MySite}}</a>',
@@ -294,13 +292,12 @@
     '    </div>',
     '  </main>',
     '',
-    '  <!-- ⑤ 區塊也可以互相巢狀引用 -->',
+    '  <!-- ⑤ 頁尾區塊 -->',
     '  <block src="footer.html" year="2026" brand="MySite"></block>',
     '</body>',
     '</html>'
   ].join('\n');
 
-  /* 唯讀區塊（取自 init.js 的範例內容） */
   var FIXED_BLOCKS = {
     'card.html': [
       '<article class="card">',
@@ -319,7 +316,6 @@
     ].join('\n')
   };
 
-  /* 預覽用的 CSS（取自 init.js 的 css/style.css 範例） */
   var PREVIEW_CSS = [
     ':root{--brand:#2563eb;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb}',
     '*{box-sizing:border-box}',
@@ -329,44 +325,34 @@
     '.navbar-links{display:flex;gap:16px;list-style:none;margin:0;padding:0}',
     '.navbar-links a{color:var(--text);text-decoration:none}.navbar-links a:hover{color:var(--brand)}',
     '.navbar-hint{margin-left:auto;margin-bottom:0;color:var(--muted);font-size:14px}',
-    '.container{max-width:960px;margin:0 auto;padding:40px 24px}.lead{color:var(--muted)}',
-    '.cards{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}',
-    '.card{border:1px solid var(--border);border-radius:12px;padding:20px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
+    '.container{max-width:960px;margin:0 auto;padding:36px 24px}.lead{color:var(--muted)}',
+    '.cards{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}',
+    '.card{border:1px solid var(--border);border-radius:12px;padding:18px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
     '.card-title{margin:0 0 8px;font-size:18px}.card-desc{margin:0 0 12px;color:var(--muted);font-size:15px}',
     '.card-body{font-size:15px}.card-custom{margin:0;padding:10px;background:#eff6ff;border-radius:8px}',
     '.card-link{color:var(--brand);font-size:14px;text-decoration:none}',
-    '.footer{border-top:1px solid var(--border);padding:20px 24px;text-align:center;color:var(--muted);font-size:14px}',
+    '.footer{border-top:1px solid var(--border);padding:18px 24px;text-align:center;color:var(--muted);font-size:14px}',
     '.footer-copy{margin:0}'
   ].join('\n');
 
-  /* 循環引用示範：nav.html → blocks/index.html → nav.html，形成真正的 A → B → A */
   var CYCLE_NAV = [
     '<nav class="navbar">',
     '  <a class="navbar-brand" href="index.html">{{brand | MySite}}</a>',
-    '  <ul class="navbar-links">',
-    '    <li><a href="index.html">首頁</a></li>',
-    '  </ul>',
     '  <p class="navbar-hint">目前頁面：{{title | 首頁}}</p>',
     '</nav>',
     '',
-    '<!-- ⚠ 錯誤示範：nav.html 反過來引用 src/blocks/index.html，',
-    '     而 src/blocks/index.html 又引用 nav.html → 形成 A → B → A 循環 -->',
+    '<!-- ⚠ 循環引用示範：nav.html → index.html → nav.html -->',
     '<block src="index.html"></block>'
   ].join('\n');
-
   var CYCLE_EXTRA_BLOCK = '<block src="nav.html"></block>';
 
-  /* ==========================================================
-     迷你編譯引擎（語意對齊 lib/compiler.js）
-     ========================================================== */
   var BLOCKS = {};
-
   function resetBlocks() {
+    BLOCKS = {};
     BLOCKS['nav.html'] = DEFAULT_NAV;
     Object.keys(FIXED_BLOCKS).forEach(function (k) { BLOCKS[k] = FIXED_BLOCKS[k]; });
   }
 
-  /** <block src="a.html"> → a.html（取 basename、補副檔名） */
   function toBlockFileName(rawSrc) {
     var name = String(rawSrc == null ? '' : rawSrc).trim().replace(/\\/g, '/');
     name = name.split('/').filter(Boolean).pop() || '';
@@ -375,7 +361,6 @@
     return name;
   }
 
-  /** {{key}} / {{key | 預設}} 插值 */
   var PLACEHOLDER_RE = /\{\{([^{}]*)\}\}/g;
   function interpolate(text, attributes) {
     if (typeof text !== 'string' || text.indexOf('{{') === -1) return text;
@@ -403,12 +388,13 @@
     return attrs;
   }
 
-  /** 掃描 <block> 標籤，回傳最外層區塊與語法問題 */
+  /** 跳過 HTML 註解並掃描 <block>（修正 children 與 unclosed end 位移） */
   function parseBlocks(src) {
     var tokens = [];
-    var re = /<block\b([^>]*)>|<\/block\s*>/gi;
+    var re = /<!--[\s\S]*?-->|<block\b([^>]*)>|<\/block\s*>/gi;
     var m;
     while ((m = re.exec(src)) !== null) {
+      if (m[0].indexOf('<!--') === 0) continue;
       if (m[0].charAt(1) === '/') {
         tokens.push({ type: 'end', start: m.index, end: m.index + m[0].length });
       } else {
@@ -429,7 +415,7 @@
         }
         var node = {
           start: tok.start, end: 0, innerStart: tok.end, innerEnd: 0,
-          attrs: parseAttributes(tok.attrsRaw)
+          attrs: parseAttributes(tok.attrsRaw), children: []
         };
         if (stack.length) stack[stack.length - 1].children.push(node);
         else roots.push(node);
@@ -445,7 +431,7 @@
       }
     });
     stack.forEach(function (node) {
-      issues.push({ kind: 'unclosed', start: node.start, end: node.start });
+      issues.push({ kind: 'unclosed', start: node.start, end: node.innerStart });
     });
     return { roots: roots, issues: issues };
   }
@@ -480,7 +466,7 @@
     });
   }
 
-  function buildBlock(node, source, chain, errors) {
+  function buildBlock(node, source, chain, errors, withComments, usedBlocks) {
     var attrs = node.attrs;
     var rawSrc = String(attrs.src == null ? '' : attrs.src).trim();
     var inner = source.slice(node.innerStart, node.innerEnd);
@@ -499,11 +485,10 @@
       return errorBoxHtml(
         '[ERROR: 找不到區塊 ' + (fileName || rawSrc) + ']',
         '找不到區塊 ' + (fileName || rawSrc),
-        '請確認 <code>src/blocks/' + (fileName || rawSrc) + '</code> 是否存在，或檢查 <code>src</code> 屬性是否寫對。'
+        '請確認 <code>src/blocks/' + (fileName || rawSrc) + '</code> 是否存在。'
       );
     }
 
-    /* 循環引用防護：沿著呼叫鏈追蹤 */
     var loopIndex = chain.indexOf(fileName);
     if (loopIndex !== -1) {
       var loopPath = chain.slice(loopIndex).concat([fileName]).join(' → ');
@@ -516,23 +501,25 @@
       );
     }
 
-    var expanded = expand(BLOCKS[fileName], chain.concat([fileName]), errors);
-    var slotContent = hasSlotContent ? expand(inner, chain, errors) : '';
+    if (usedBlocks.indexOf(fileName) === -1) usedBlocks.push(fileName);
+    var expanded = expand(BLOCKS[fileName], chain.concat([fileName]), errors, withComments, usedBlocks);
+    var slotContent = hasSlotContent ? expand(inner, chain, errors, withComments, usedBlocks) : '';
     var content = applySlots(expanded, slotContent, hasSlotContent);
     content = interpolate(content, attrs);
 
+    if (!withComments) return content;
     var label = 'src/blocks/' + fileName;
     return '<!-- [BLOCK START: ' + label + '] -->\n' + content + '\n<!-- [BLOCK END: ' + label + '] -->';
   }
 
-  function expand(source, chain, errors) {
+  function expand(source, chain, errors, withComments, usedBlocks) {
     var parsed = parseBlocks(source);
     var regions = [];
     parsed.issues.forEach(function (issue) {
       regions.push({ start: issue.start, end: issue.end, issue: issue, priority: 0 });
     });
     parsed.roots.forEach(function (node) {
-      regions.push({ start: node.start, end: node.end, node: node, priority: 1 });
+      if (node.end > 0) regions.push({ start: node.start, end: node.end, node: node, priority: 1 });
     });
     regions.sort(function (a, b) { return a.start - b.start || a.priority - b.priority; });
 
@@ -557,7 +544,7 @@
         }
         replacement = errorBoxHtml(label, headline, '請使用完整的 &lt;block src="..."&gt;&lt;/block&gt;。');
       } else {
-        replacement = buildBlock(region.node, source, chain, errors);
+        replacement = buildBlock(region.node, source, chain, errors, withComments, usedBlocks);
       }
       pieces.push(source.slice(cursor, region.start), replacement);
       cursor = region.end;
@@ -566,9 +553,6 @@
     return pieces.join('');
   }
 
-  /* ==========================================================
-     UI
-     ========================================================== */
   var edNav = document.getElementById('edNav');
   var edPage = document.getElementById('edPage');
   var outCode = document.getElementById('outCode');
@@ -579,15 +563,15 @@
   var tabCode = document.getElementById('tabCode');
   var tabPreview = document.getElementById('tabPreview');
   var btnCycle = document.getElementById('btnCycle');
+  var btnSyntax = document.getElementById('btnSyntax');
   var btnReset = document.getElementById('btnReset');
+  var chkNoComments = document.getElementById('chkNoComments');
   var cycleOn = false;
 
   function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  /** 簡易高對比程式碼高亮（先切 token 再逐段 escape，避免二次處理破壞標記） */
   function highlightAttrs(attrs) {
     return escapeHtml(attrs).replace(
       /([a-zA-Z-]+)=(&quot;[^&]*?&quot;)/g,
@@ -598,18 +582,12 @@
   function highlight(src) {
     var out = '';
     var re = /(<!--[\s\S]*?-->)|(<\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)(\/?>)|(\{\{[^}]*\}\})/g;
-    var last = 0;
-    var m;
+    var last = 0, m;
     while ((m = re.exec(src)) !== null) {
       out += escapeHtml(src.slice(last, m.index));
-      if (m[1]) {
-        out += '<span class="c">' + escapeHtml(m[1]) + '</span>';
-      } else if (m[2]) {
-        out += escapeHtml(m[2]) + '<span class="t">' + escapeHtml(m[3]) + '</span>' +
-               highlightAttrs(m[4]) + escapeHtml(m[5]);
-      } else if (m[6]) {
-        out += '<span class="p">' + escapeHtml(m[6]) + '</span>';
-      }
+      if (m[1]) out += '<span class="c">' + escapeHtml(m[1]) + '</span>';
+      else if (m[2]) out += escapeHtml(m[2]) + '<span class="t">' + escapeHtml(m[3]) + '</span>' + highlightAttrs(m[4]) + escapeHtml(m[5]);
+      else if (m[6]) out += '<span class="p">' + escapeHtml(m[6]) + '</span>';
       last = re.lastIndex;
     }
     out += escapeHtml(src.slice(last));
@@ -617,28 +595,33 @@
   }
 
   function compile() {
+    var withComments = !chkNoComments.checked;
     BLOCKS['nav.html'] = edNav.value;
     var errors = [];
-    var out = expand(edPage.value, ['index.html'], errors);
-    out = interpolate(out, {});
+    var usedBlocks = [];
+    var out = expand(edPage.value, ['index.html'], errors, withComments, usedBlocks);
+    out = WARNING_BANNER + interpolate(out, {});
 
     outCode.innerHTML = highlight(out);
 
     var lines = [];
-    lines.push('<span class="dim">$ node ./bin/cli.js build</span>');
+    lines.push('<span class="dim">$ node ./bin/cli.js build' + (withComments ? '' : ' --no-comments') + '</span>');
     if (errors.length) {
       errors.forEach(function (e) { lines.push('<span class="err">' + escapeHtml(e) + '</span>'); });
     } else {
-      lines.push('<span class="ok">✔ 已展開區塊 src/blocks/nav.html</span>');
-      lines.push('<span class="ok">✔ 已展開區塊 src/blocks/card.html</span>');
-      lines.push('<span class="ok">✔ 已展開區塊 src/blocks/footer.html</span>');
+      usedBlocks.forEach(function (b) {
+        lines.push('<span class="ok">✔ 已展開區塊 src/blocks/' + escapeHtml(b) + '</span>');
+      });
     }
     var bytes = new Blob([out]).size;
-    lines.push('<span class="hl">→ 已輸出 index.html（' + (bytes / 1024).toFixed(1) + ' KB）</span>');
+    lines.push('<span class="hl">→ 已輸出 index.html（' + (bytes / 1024).toFixed(1) + ' KB）' +
+      (errors.length ? ' · exit code 1' : ' · exit code 0') + '</span>');
     outLog.innerHTML = lines.join('\n');
 
-    var previewDoc = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><style>' +
-      PREVIEW_CSS + '</style></head><body>' + out + '</body></html>';
+    var previewDoc = out.replace(/<link\b[^>]*href=["']css\/style\.css["'][^>]*>/gi, '<style>' + PREVIEW_CSS + '</style>');
+    if (previewDoc.indexOf('<style>') === -1) {
+      previewDoc = '<style>' + PREVIEW_CSS + '</style>' + previewDoc;
+    }
     outPreview.srcdoc = previewDoc;
   }
 
@@ -652,39 +635,51 @@
 
   tabCode.addEventListener('click', function () { setTab('code'); });
   tabPreview.addEventListener('click', function () { setTab('preview'); });
-
   edNav.addEventListener('input', compile);
   edPage.addEventListener('input', compile);
+  chkNoComments.addEventListener('change', compile);
 
   btnCycle.addEventListener('click', function () {
     cycleOn = !cycleOn;
     if (cycleOn) {
       edNav.value = CYCLE_NAV;
-      /* 補上 src/blocks/index.html，讓 nav.html → index.html → nav.html 構成真正的循環 */
       BLOCKS['index.html'] = CYCLE_EXTRA_BLOCK;
-      btnCycle.textContent = '↩ 關閉循環引用示範';
-      btnCycle.className = 'btn ghost';
+      btnCycle.textContent = '↩ 關閉循環引用';
+      btnCycle.className = 'btn ghost sm';
     } else {
       edNav.value = DEFAULT_NAV;
       delete BLOCKS['index.html'];
-      btnCycle.textContent = '⚡ 模擬循環引用錯誤（A → B → A）';
-      btnCycle.className = 'btn warn';
+      btnCycle.textContent = '⚡ 循環引用示範 (A→B→A)';
+      btnCycle.className = 'btn warn sm';
     }
+    compile();
+  });
+
+  btnSyntax.addEventListener('click', function () {
+    cycleOn = false;
+    delete BLOCKS['index.html'];
+    btnCycle.textContent = '⚡ 循環引用示範 (A→B→A)';
+    btnCycle.className = 'btn warn sm';
+    edNav.value = DEFAULT_NAV;
+    edPage.value = DEFAULT_PAGE.replace(
+      '<block src="nav.html" brand="MySite" title="首頁"></block>',
+      '<block src="nav.html" brand="MySite" title="首頁" />'
+    );
+    setTab('preview');
     compile();
   });
 
   btnReset.addEventListener('click', function () {
     cycleOn = false;
-    btnCycle.textContent = '⚡ 模擬循環引用錯誤（A → B → A）';
-    btnCycle.className = 'btn warn';
-    delete BLOCKS['index.html'];
+    btnCycle.textContent = '⚡ 循環引用示範 (A→B→A)';
+    btnCycle.className = 'btn warn sm';
+    chkNoComments.checked = false;
     resetBlocks();
     edNav.value = DEFAULT_NAV;
     edPage.value = DEFAULT_PAGE;
     compile();
   });
 
-  /* 複製 npm install 指令 */
   document.getElementById('btnCopy').addEventListener('click', function () {
     var btn = this;
     var text = document.getElementById('installCmd').textContent.trim();
@@ -711,7 +706,6 @@
     document.body.removeChild(ta);
   }
 
-  /* 初始化 */
   resetBlocks();
   edNav.value = DEFAULT_NAV;
   edPage.value = DEFAULT_PAGE;

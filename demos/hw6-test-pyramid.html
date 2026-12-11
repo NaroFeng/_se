@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>互動演示 · 三層測試金字塔 | 現代軟體工程</title>
-<meta name="description" content="履歷問卷蒐集系統：Unit／Web API／E2E 三層測試金字塔互動台，43 個測試函式、97 個測試案例，零正式資料庫污染。">
+<meta name="description" content="履歷問卷蒐集系統：Unit／Web API／E2E 三層測試金字塔互動台，43 個測試函式、97 個測試案例、94% 語句覆蓋率。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../showcase.css">
 <style>
 /* ---------- 本頁專用 ---------- */
-.pyr-layout { display: grid; grid-template-columns: .95fr 1.05fr; gap: 20px; align-items: start; }
+.pyr-layout { display: grid; grid-template-columns: .92fr 1.08fr; gap: 20px; align-items: start; }
 .pyr-layout > * { min-width: 0; }
 
 .pyr-box {
@@ -18,14 +18,14 @@
   min-width: 0;
 }
 .pyr-svg { display: block; width: 100%; height: auto; }
-.pyr-band { cursor: pointer; transition: opacity .2s; }
-.pyr-band path { transition: fill .25s, stroke .25s, stroke-width .25s; }
-.pyr-band:hover path { stroke-width: 3; }
+.pyr-band { cursor: pointer; transition: opacity .22s, transform .22s; }
+.pyr-band path { transition: filter .2s, stroke-width .2s; }
+.pyr-band:hover path { filter: brightness(1.08); stroke-width: 3; }
 .pyr-band:focus { outline: none; }
 .pyr-band:focus-visible path { stroke: var(--text); stroke-width: 3.5; }
 .pyr-band.dim { opacity: .42; }
 .pyr-label { font: 800 17px var(--sans); fill: #fff; pointer-events: none; }
-.pyr-sub { font: 600 11.5px var(--mono); fill: rgba(255,255,255,.88); pointer-events: none; }
+.pyr-sub { font: 600 11.5px var(--mono); fill: rgba(255,255,255,.9); pointer-events: none; }
 .pyr-cap { font: 700 12px var(--sans); fill: var(--text-mute); pointer-events: none; }
 
 .pyr-detail { display: grid; gap: 16px; min-width: 0; }
@@ -36,35 +36,49 @@
   font-family: var(--mono); font-size: .82rem; font-weight: 800; color: #fff;
 }
 .pyr-file { font-family: var(--mono); font-size: .82rem; color: var(--text-mute); overflow-wrap: anywhere; }
-.pyr-goal { font-size: 1rem; color: var(--text); line-height: 1.85; overflow-wrap: anywhere; }
+.pyr-goal { font-size: .98rem; color: var(--text); line-height: 1.8; overflow-wrap: anywhere; }
 .pyr-rows { display: grid; gap: 10px; }
 .pyr-row {
-  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px;
-  padding: 12px 14px; border-radius: var(--radius-sm);
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px;
+  padding: 11px 14px; border-radius: var(--radius-sm);
   background: var(--bg-soft); border: 1px solid var(--border);
 }
 .pyr-row .k { font-size: .82rem; font-weight: 800; color: var(--text-mute); }
-.pyr-row .v { font-size: .93rem; color: var(--text-mid); line-height: 1.75; min-width: 0; overflow-wrap: anywhere; }
-.pyr-row .v code { background: var(--bg-elev); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; color: var(--accent-hv); font-size: .88em; overflow-wrap: anywhere; }
+.pyr-row .v { font-size: .92rem; color: var(--text-mid); line-height: 1.7; min-width: 0; overflow-wrap: anywhere; }
+.pyr-row .v code { background: var(--bg-elev); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; color: var(--accent-hv); font-size: .86em; overflow-wrap: anywhere; }
 
-.pyr-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.pyr-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
 .pyr-stat {
   background: var(--bg-elev); border: 1px solid var(--border);
   border-radius: var(--radius-sm); padding: 14px 16px; box-shadow: var(--shadow);
 }
-.pyr-stat .v { font-size: 1.5rem; font-weight: 800; color: var(--accent); letter-spacing: -.01em; }
-.pyr-stat .k { font-size: .82rem; color: var(--text-mute); margin-top: 2px; }
+.pyr-stat .v { font-size: 1.42rem; font-weight: 800; color: var(--accent); letter-spacing: -.01em; }
+.pyr-stat .k { font-size: .8rem; color: var(--text-mute); margin-top: 2px; }
 
 .pyr-isolation {
-  display: flex; align-items: flex-start; gap: 12px;
-  padding: 14px 16px; border-radius: var(--radius);
-  background: var(--ok-sf); border: 1px solid var(--ok-bd); margin-top: 18px;
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 13px 15px; border-radius: var(--radius);
+  background: var(--ok-sf); border: 1px solid var(--ok-bd); margin-top: 16px;
 }
-.pyr-isolation .ico { font-size: 1.1rem; }
-.pyr-isolation .tx { font-size: .92rem; color: var(--ok); line-height: 1.75; font-weight: 600; }
+.pyr-isolation .ico { font-size: 1.05rem; }
+.pyr-isolation .tx { font-size: .9rem; color: var(--ok); line-height: 1.7; font-weight: 600; }
 
-@media (max-width: 980px) { .pyr-layout { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .pyr-stats { grid-template-columns: 1fr; } }
+.term-progress {
+  height: 4px; background: #1E293B; overflow: hidden;
+}
+.term-progress i {
+  display: block; height: 100%; width: 0%; background: #4ADE80;
+  transition: width .12s linear;
+}
+.term-badge {
+  margin-left: auto; font-size: .74rem; color: #94A3B8; font-weight: 700;
+}
+
+@media (max-width: 980px) {
+  .pyr-layout { grid-template-columns: 1fr; }
+  .pyr-stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) { .pyr-stats { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -72,9 +86,11 @@
 <!-- ============================ NAV ============================ -->
 <header class="nav demo-nav">
   <div class="nav-inner">
-    <a class="back-link" href="../index.html">← 返回期末總覽</a>
+    <a class="back-link" href="../index.html#deckBar">← 返回期末總覽</a>
     <span class="demo-title">三層測試金字塔<small>HW6 · 履歷問卷蒐集系統</small></span>
-    <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <div class="demo-nav-actions">
+      <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </div>
   </div>
 </header>
 
@@ -82,27 +98,16 @@
 <section class="demo-hero">
   <div class="shell">
     <span class="section-tag">INTERACTIVE DEMO · HW6</span>
-    <h1>讓測試可以一直跑，而且不會弄髒正式資料</h1>
+    <h1>Unit / Web API / E2E 三層測試金字塔</h1>
     <p class="lead">
-      點擊金字塔的任一層，會顯示該層的測試目標與隔離策略；再按「模擬執行」，
-      終端機會<strong>逐條印出真實的測試案例與耗時</strong> —— 案例名稱直接取自專案的 pytest 快取。
+      點擊金字塔任一層查看測試邊界與沙盒隔離策略，並透過下方模擬終端機逐條回放取自 <code>pytest</code> 的 <strong>97 個真實測試案例</strong>。
     </p>
 
-    <div class="why-how">
-      <div class="callout pain">
-        <div class="co-label">為什麼做這個？（痛點）</div>
+    <div class="learn-box">
+      <div class="callout accent">
+        <div class="co-label">學習重點</div>
         <div class="co-body">
-          人工點測容易漏掉邊界條件（雙副檔名繞過、跨過 50 年的年資、路徑穿越檔名）；
-          更麻煩的是，<strong>測試一跑就把正式資料庫與上傳資料弄髒</strong> ——
-          沒人敢再跑第二次，於是測試從「安全網」變成「負擔」。
-        </div>
-      </div>
-      <div class="callout solution">
-        <div class="co-label">怎麼解決？（核心機制）</div>
-        <div class="co-body">
-          業務規則抽成<strong>純函式</strong>，Unit／Web API／E2E 三層共用同一份判斷；
-          測試一律寫入 <code>tmp_path</code> 沙盒（E2E 連伺服器都在子行程、用獨立暫存 SQLite）——
-          <strong>零正式資料庫污染</strong>，所以測試可以放心地一直跑。
+          將驗證規則抽成零框架相依的純函式（<code>app/validators.py</code>），讓 Unit、Web API 與 Playwright E2E 三層共用同一份規則並隔離於 <code>tmp_path</code> 沙盒（對正式 <code>data/resume.db</code> 與 <code>uploads/</code> 零污染）；同時實作 <code>/test-docs</code> 互動控制台與 <code>RESUME_RUN_TESTS_ACTIVE=1</code>（HTTP <code>409</code>）防遞迴保護。
         </div>
       </div>
     </div>
@@ -115,8 +120,9 @@
 
     <div class="pyr-stats">
       <div class="pyr-stat"><div class="v">43 個</div><div class="k">測試函式</div></div>
-      <div class="pyr-stat"><div class="v">97 個</div><div class="k">測試案例</div></div>
-      <div class="pyr-stat"><div class="v">3 層</div><div class="k">Unit ／ Web API ／ E2E</div></div>
+      <div class="pyr-stat"><div class="v">97 passed</div><div class="k">參數化測試案例（0 failed）</div></div>
+      <div class="pyr-stat"><div class="v">94%</div><div class="k">app/ 語句覆蓋率（驗證與 DB 100%）</div></div>
+      <div class="pyr-stat"><div class="v">3 層</div><div class="k">Unit ／ Web API ／ Chromium E2E</div></div>
     </div>
 
     <div class="pyr-layout">
@@ -124,33 +130,43 @@
       <!-- ============ 金字塔 ============ -->
       <div class="pyr-box">
         <svg class="pyr-svg" id="pyr" viewBox="0 0 520 380" role="group" aria-label="測試金字塔：三層可點擊">
+          <defs>
+            <linearGradient id="gE2E" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#6D28D9"/>
+            </linearGradient>
+            <linearGradient id="gAPI" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1D4ED8"/>
+            </linearGradient>
+            <linearGradient id="gUnit" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#10B981"/><stop offset="100%" stop-color="#047857"/>
+            </linearGradient>
+          </defs>
           <!-- E2E（頂層） -->
           <g class="pyr-band" data-layer="e2e" tabindex="0" role="button" aria-label="E2E 層">
-            <path d="M260 24 L333 130 L187 130 Z" fill="#7C3AED" stroke="#fff" stroke-width="2.5"/>
-            <text class="pyr-label" x="260" y="98" text-anchor="middle">E2E</text>
-            <text class="pyr-sub" x="260" y="117" text-anchor="middle">9 個測試函式 · 9 案例</text>
+            <path d="M260 24 L333 130 L187 130 Z" fill="url(#gE2E)" stroke="#fff" stroke-width="2.5"/>
+            <text class="pyr-label" x="260" y="96" text-anchor="middle">E2E</text>
+            <text class="pyr-sub" x="260" y="116" text-anchor="middle">9 函式 · 9 案例</text>
           </g>
           <!-- Web API（中層） -->
           <g class="pyr-band" data-layer="api" tabindex="0" role="button" aria-label="Web API 層">
-            <path d="M187 134 L333 134 L406 240 L114 240 Z" fill="#2563EB" stroke="#fff" stroke-width="2.5"/>
-            <text class="pyr-label" x="260" y="186" text-anchor="middle">Web API</text>
-            <text class="pyr-sub" x="260" y="205" text-anchor="middle">21 個測試函式 · 21 案例</text>
-            <text class="pyr-sub" x="260" y="221" text-anchor="middle">毫秒級</text>
+            <path d="M187 134 L333 134 L406 240 L114 240 Z" fill="url(#gAPI)" stroke="#fff" stroke-width="2.5"/>
+            <text class="pyr-label" x="260" y="185" text-anchor="middle">Web API</text>
+            <text class="pyr-sub" x="260" y="205" text-anchor="middle">21 函式 · 21 案例</text>
+            <text class="pyr-sub" x="260" y="222" text-anchor="middle">in-process 毫秒級</text>
           </g>
           <!-- Unit（底層） -->
           <g class="pyr-band" data-layer="unit" tabindex="0" role="button" aria-label="Unit 層">
-            <path d="M114 244 L406 244 L480 350 L40 350 Z" fill="#047857" stroke="#fff" stroke-width="2.5"/>
-            <text class="pyr-label" x="260" y="292" text-anchor="middle">Unit</text>
-            <text class="pyr-sub" x="260" y="312" text-anchor="middle">13 個測試函式 · 67 案例</text>
-            <text class="pyr-sub" x="260" y="330" text-anchor="middle">數毫秒</text>
+            <path d="M114 244 L406 244 L480 350 L40 350 Z" fill="url(#gUnit)" stroke="#fff" stroke-width="2.5"/>
+            <text class="pyr-label" x="260" y="290" text-anchor="middle">Unit</text>
+            <text class="pyr-sub" x="260" y="310" text-anchor="middle">13 函式 · 67 案例</text>
+            <text class="pyr-sub" x="260" y="328" text-anchor="middle">零依賴數毫秒</text>
           </g>
-          <!-- 側標註 -->
-          <text class="pyr-cap" x="490" y="82" text-anchor="end">少而慢</text>
-          <text class="pyr-cap" x="490" y="196" text-anchor="end">HTTP 契約</text>
-          <text class="pyr-cap" x="490" y="300" text-anchor="end">多而快</text>
+          <text class="pyr-cap" x="492" y="84" text-anchor="end">少而慢</text>
+          <text class="pyr-cap" x="492" y="196" text-anchor="end">HTTP 契約</text>
+          <text class="pyr-cap" x="492" y="302" text-anchor="end">多而快</text>
         </svg>
-        <p class="demo-note" style="text-align:center;margin-top:12px">
-          點擊任一層查看該層的測試目標與隔離策略
+        <p class="demo-note" style="text-align:center;margin-top:10px">
+          點擊金字塔任一層切換詳情與對應測試套件
         </p>
       </div>
 
@@ -161,8 +177,8 @@
             <span class="pyr-tier" id="dTier">Unit</span>
             <span class="pyr-file" id="dFile">tests/test_unit.py</span>
           </div>
-          <p class="pyr-goal" id="dGoal" style="margin-top:14px"></p>
-          <div class="pyr-rows" style="margin-top:16px">
+          <p class="pyr-goal" id="dGoal" style="margin-top:12px"></p>
+          <div class="pyr-rows" style="margin-top:14px">
             <div class="pyr-row"><div class="k">測試邊界</div><div class="v" id="dBoundary"></div></div>
             <div class="pyr-row"><div class="k">隔離策略</div><div class="v" id="dIsolation"></div></div>
             <div class="pyr-row"><div class="k">執行成本</div><div class="v" id="dCost"></div></div>
@@ -172,8 +188,7 @@
           <div class="pyr-isolation">
             <span class="ico">🛡️</span>
             <span class="tx">
-              使用獨立暫存 SQLite／零正式資料庫污染 —— 測試不會寫入正式的
-              <code>data/resume.db</code> 與 <code>uploads/</code>。
+              獨立 <code>tmp_path</code> 沙盒 SQLite 與上傳目錄 —— 全程不寫入正式 <code>data/resume.db</code> 與 <code>uploads/</code>。
             </span>
           </div>
         </div>
@@ -182,27 +197,29 @@
           <div class="term-head">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
             <span>模擬測試執行（pytest -v）</span>
+            <span class="term-badge" id="termBadge">就緒</span>
           </div>
-          <pre class="term-body" id="outTerm">選一層並按「▶ 模擬執行選定層級測試」開始。</pre>
+          <div class="term-progress"><i id="termBar"></i></div>
+          <pre class="term-body" id="outTerm">選一層並按「▶ 執行選定層級」或「▶ 一次跑完 97 案例」開始。</pre>
         </div>
 
         <div class="demo-toolbar" style="margin:0">
-          <button class="btn primary" type="button" id="btnRun">▶ 模擬執行選定層級測試</button>
-          <button class="btn ghost" type="button" id="btnClear">清除終端機</button>
+          <button class="btn primary sm" type="button" id="btnRun">▶ 執行選定層級</button>
+          <button class="btn ok sm" type="button" id="btnRunAll">▶ 一次跑完 97 案例</button>
+          <button class="btn ghost sm" type="button" id="btnClear">清除</button>
           <span class="spacer"></span>
-          <span class="demo-note" style="margin:0">案例名稱取自專案 pytest 快取的真實 nodeid</span>
+          <span class="demo-note" style="margin:0">真實 pytest nodeid</span>
         </div>
       </div>
     </div>
 
     <div class="panel" style="margin-top:22px">
-      <h3>🧪 隔離是怎麼做到的</h3>
+      <h3>🧪 沙盒隔離與防遞迴關鍵設計</h3>
       <div class="kv" style="margin-top:14px">
-        <div class="kv-row"><div class="kv-k">tmp_path</div><div class="kv-v">每個 API 測試案例都拿到 <code>tmp_path/data/resume.db</code> 與 <code>tmp_path/uploads</code>，正式資料完全不受影響。</div></div>
-        <div class="kv-row"><div class="kv-k">子行程沙盒</div><div class="kv-v">E2E 伺服器在獨立沙盒啟動，以 <code>RESUME_DB_PATH</code>／<code>RESUME_UPLOAD_DIR</code> 指向沙盒路徑。</div></div>
-        <div class="kv-row"><div class="kv-k">匯入順序</div><div class="kv-v"><code>conftest.py</code> <strong>先</strong>設定環境變數、<strong>後</strong> <code>import app.main</code>，避免模組層級的 <code>app = create_app()</code> 碰到正式路徑。</div></div>
-        <div class="kv-row"><div class="kv-k">Mock 圖片</div><div class="kv-v">用 <code>io.BytesIO</code> + <code>zlib</code> 即時產生合法 PNG，repo 內不放二進位素材。</div></div>
-        <div class="kv-row"><div class="kv-k">防遞迴</div><div class="kv-v">網頁執行器的子行程再包一層 <code>tempfile.TemporaryDirectory()</code>，執行完即刪除。</div></div>
+        <div class="kv-row"><div class="kv-k">工廠注入</div><div class="kv-v"><code>create_app(db_path, upload_dir)</code> 讓每個 API 測試直指 <code>tmp_path</code> 沙盒，免除脆弱全域 monkeypatch。</div></div>
+        <div class="kv-row"><div class="kv-k">匯入順序</div><div class="kv-v"><code>conftest.py</code> 在 <code>import app.main</code> <strong>之前</strong>設定 <code>RESUME_DB_PATH</code>／<code>RESUME_UPLOAD_DIR</code>，確保預設實例也不碰正式資料。</div></div>
+        <div class="kv-row"><div class="kv-k">Mock PNG</div><div class="kv-v">透過 <code>io.BytesIO</code> + <code>zlib</code> 即時產生合法 PNG，repo 內不需提交二進位圖片素材。</div></div>
+        <div class="kv-row"><div class="kv-k">409 防遞迴</div><div class="kv-v"><code>POST /api/run-tests</code> 啟動子行程時建立暫存目錄並注入 <code>RESUME_RUN_TESTS_ACTIVE=1</code>，偵測巢狀呼叫立即回傳 <code>409 Conflict</code>。</div></div>
       </div>
     </div>
 
@@ -212,7 +229,7 @@
 <footer class="footer">
   <div class="footer-inner">
     <p>現代軟體工程 · 期末成果展示 · HW6 互動演示</p>
-    <p><a href="../index.html">← 返回期末總覽</a> ｜ <a href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a></p>
+    <p><a href="../index.html#deckBar">← 返回期末總覽</a> ｜ <a href="https://github.com/NaroFeng/_se/tree/main/HW06-" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a></p>
   </div>
 </footer>
 
@@ -220,9 +237,6 @@
 (function () {
   "use strict";
 
-  /* ==========================================================
-     真實測試案例（取自 tests/.pytest_cache/v/cache/nodeids）
-     ========================================================== */
   var UNIT = [
     "test_generate_safe_filename_handles_empty_input",
     "test_generate_safe_filename_is_unique_per_call",
@@ -329,16 +343,13 @@
     "test_test_docs_page_has_interactive_console[chromium]"
   ];
 
-  /* ==========================================================
-     層級定義
-     ========================================================== */
   var LAYERS = {
     unit: {
       tier: 'Unit', file: 'tests/test_unit.py', color: '#047857',
-      goal: '驗證 app/validators.py 的純函式業務規則。這個模組刻意不 import FastAPI，只用標準函式庫，因此可以乾淨地做單元測試。',
-      boundary: '驗證規則 → 預期輸出，<strong>不碰資料庫、不碰網路</strong>。Email 必須剛好一個 @、年資嚴格是 int（排除 bool）且介於 0–50、副檔名以最後一段比對白名單。',
-      isolation: '零依賴 —— 不需要 DB、不需要網路。沒有隔離策略可說，因為測試根本不會寫任何東西。',
-      cost: '數毫秒（67 個案例由 13 個測試函式參數化產生）',
+      goal: '驗證 app/validators.py 的純函式業務規則（覆蓋率 100%）。不 import FastAPI，只用標準函式庫即可毫秒級執行。',
+      boundary: '輸入 → 預期輸出，<strong>不碰資料庫、不碰網路</strong>。驗證 Email、嚴格 int 年資（0–50，排除 bool）與最後副檔名白名單。',
+      isolation: '零外部副作用，不需資料庫或網路隔離。',
+      cost: '數毫秒（13 測試函式參數化展開 67 案例）',
       examples: [
         'test_validate_email_rejects_invalid_addresses[user@@example.com]',
         'test_validate_image_extension_rejects_disallowed_extensions[photo.jpg.exe]',
@@ -348,10 +359,10 @@
     },
     api: {
       tier: 'Web API', file: 'tests/test_api.py', color: '#2563EB',
-      goal: '驗證 HTTP 契約：request → 驗證 → 落地 → 寫入 → JSON 回應的整條路徑，以及 400 / 422 / 201 的語意區分。',
-      boundary: '走完整個 API 邊界，但<strong>不開真實網路埠</strong> —— 用 httpx TestClient 在同一個行程內完成。',
-      isolation: '<code>tmp_path</code> 沙盒資料庫與上傳目錄；每個案例都拿到 <code>tmp_path/data/resume.db</code> 與 <code>tmp_path/uploads</code>，正式資料完全不受影響。',
-      cost: '毫秒級（in-process，無網路往返）',
+      goal: '驗證 HTTP 契約：multipart 驗證、UUID4 安全落地、SQLite 持久化、400/422/201 區分與 /api/run-tests 的 409 防遞迴。',
+      boundary: '走完完整 ASGI 管線，但<strong>不開啟真實網路埠</strong> —— 透過 httpx TestClient 在同行程內完成。',
+      isolation: '<code>tmp_path</code> 沙盒資料庫與上傳目錄，正式資料零汙染。',
+      cost: '毫秒級（in-process，21 個測試案例）',
       examples: [
         'test_create_submission_returns_201_and_persists_record',
         'test_run_tests_rejects_nested_execution',
@@ -361,10 +372,10 @@
     },
     e2e: {
       tier: 'E2E', file: 'tests/test_e2e.py', color: '#7C3AED',
-      goal: '驗證瀏覽器完整使用者旅程：填表 → 上傳大頭照 → 送出 → 卡片列表即時更新，以及 /test-docs 頁面的互動測試控制台。',
-      boundary: '真實 Chromium 走完整條旅程，並驗證網頁上的測試執行器能正確回報成功與失敗。',
-      isolation: '<code>tmp_path_factory</code> + uvicorn 子行程，伺服器以 <code>RESUME_DB_PATH</code>／<code>RESUME_UPLOAD_DIR</code> 指向沙盒路徑，跑完自動關閉。',
-      cost: '秒級（瀏覽器啟動成本）',
+      goal: '驗證真實 Chromium 完整使用者旅程：填表上傳、錯誤回饋、跨頁導覽、剪貼簿複製與 /test-docs 網頁即時測試執行器。',
+      boundary: '真實瀏覽器對本機 uvicorn 子行程發起請求，同時驗證文件頁面結構與實作保持同步。',
+      isolation: '<code>tmp_path_factory</code> + uvicorn 子行程（環境變數覆寫沙盒路徑，並設 <code>stdin=DEVNULL</code> 相容 Windows）。',
+      cost: '秒級（Chromium 啟動成本，9 個測試案例）',
       examples: [
         'test_submit_form_inserts_new_card_into_list[chromium]',
         'test_live_runner_executes_unit_suite_from_the_page[chromium]',
@@ -374,26 +385,22 @@
     }
   };
 
-  /* ==========================================================
-     UI
-     ========================================================== */
   var currentLayer = 'unit';
   var bands = Array.prototype.slice.call(document.querySelectorAll('.pyr-band'));
   var outTerm = document.getElementById('outTerm');
+  var termBar = document.getElementById('termBar');
+  var termBadge = document.getElementById('termBadge');
 
   function esc(s) {
-    return String(s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   function selectLayer(key) {
     currentLayer = key;
     var L = LAYERS[key];
-
     bands.forEach(function (b) {
       b.classList.toggle('dim', b.getAttribute('data-layer') !== key);
     });
-
     var tier = document.getElementById('dTier');
     tier.textContent = L.tier;
     tier.style.background = L.color;
@@ -407,9 +414,7 @@
   }
 
   bands.forEach(function (b) {
-    b.addEventListener('click', function () {
-      selectLayer(b.getAttribute('data-layer'));
-    });
+    b.addEventListener('click', function () { selectLayer(b.getAttribute('data-layer')); });
     b.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
         e.preventDefault();
@@ -418,7 +423,6 @@
     });
   });
 
-  /* 依案例名稱產生穩定的模擬耗時 */
   function durationOf(name, layer) {
     var h = 0;
     for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 100000;
@@ -427,55 +431,72 @@
     return 0.62 + (h % 1900) / 1000;
   }
 
-  function fmt(sec) {
-    return sec.toFixed(3) + 's';
-  }
-
   var running = false;
 
-  function runSuite() {
+  function runItems(cmdLabel, queue) {
     if (running) return;
     running = true;
-    var L = LAYERS[currentLayer];
-    var total = L.cases.length;
-    var lines = [];
-
-    lines.push('<span class="dim">$ python -m pytest ' + L.file + ' -v</span>');
-    lines.push('<span class="dim"># 沙盒：tmp_path 沙盒 SQLite（正式 data/resume.db 與 uploads/ 不受影響）</span>');
+    var total = queue.length;
+    var lines = [
+      '<span class="dim">$ ' + esc(cmdLabel) + '</span>',
+      '<span class="dim"># 沙盒：tmp_path 隔離（正式 data/resume.db 與 uploads/ 零污染）</span>'
+    ];
     outTerm.innerHTML = lines.join('\n');
+    termBar.style.width = '0%';
+    termBadge.textContent = '0 / ' + total;
 
     var i = 0;
     var totalSec = 0;
 
-    var tick = function () {
+    function tick() {
       if (i >= total) {
         lines.push('');
         lines.push('<span class="ok">========================= ' + total + ' passed in ' + totalSec.toFixed(2) + 's =========================</span>');
-        lines.push('<span class="dim"># 零正式資料庫污染 ✔</span>');
+        lines.push('<span class="dim"># 語句覆蓋率：app/ 94%（validators.py 100% · database.py 100%） ✔</span>');
         outTerm.innerHTML = lines.join('\n');
         outTerm.scrollTop = outTerm.scrollHeight;
+        termBar.style.width = '100%';
+        termBadge.textContent = total + ' / ' + total + ' PASSED';
         running = false;
         return;
       }
-      var name = L.cases[i];
-      var sec = durationOf(name, currentLayer);
+      var item = queue[i];
+      var sec = durationOf(item.name, item.layer);
       totalSec += sec;
       lines.push(
-        '<span class="dim">' + L.file + '::</span>' + esc(name) +
+        '<span class="dim">' + item.file + '::</span>' + esc(item.name) +
         ' <span class="ok">PASSED</span>   <span class="dim">[' + String(i + 1).padStart(2) + '/' + total + ']</span>  ' +
-        '<span class="hl">' + fmt(sec) + '</span>'
+        '<span class="hl">' + sec.toFixed(3) + 's</span>'
       );
       outTerm.innerHTML = lines.join('\n');
       outTerm.scrollTop = outTerm.scrollHeight;
       i++;
-      setTimeout(tick, currentLayer === 'e2e' ? 90 : 16);
-    };
-    setTimeout(tick, 120);
+      termBar.style.width = Math.round((i / total) * 100) + '%';
+      termBadge.textContent = i + ' / ' + total;
+      setTimeout(tick, item.layer === 'e2e' ? 75 : 14);
+    }
+    setTimeout(tick, 100);
   }
 
-  document.getElementById('btnRun').addEventListener('click', runSuite);
+  document.getElementById('btnRun').addEventListener('click', function () {
+    var L = LAYERS[currentLayer];
+    var q = L.cases.map(function (name) { return { name: name, file: L.file, layer: currentLayer }; });
+    runItems('python -m pytest ' + L.file + ' -v', q);
+  });
+
+  document.getElementById('btnRunAll').addEventListener('click', function () {
+    var q = []
+      .concat(UNIT.map(function (n) { return { name: n, file: 'tests/test_unit.py', layer: 'unit' }; }))
+      .concat(API.map(function (n) { return { name: n, file: 'tests/test_api.py', layer: 'api' }; }))
+      .concat(E2E.map(function (n) { return { name: n, file: 'tests/test_e2e.py', layer: 'e2e' }; }));
+    runItems('python -m pytest -v --cov=app', q);
+  });
+
   document.getElementById('btnClear').addEventListener('click', function () {
-    outTerm.innerHTML = '選一層並按「▶ 模擬執行選定層級測試」開始。';
+    if (running) return;
+    outTerm.innerHTML = '選一層並按「▶ 執行選定層級」或「▶ 一次跑完 97 案例」開始。';
+    termBar.style.width = '0%';
+    termBadge.textContent = '就緒';
   });
 
   selectLayer('unit');

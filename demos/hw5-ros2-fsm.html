@@ -4,27 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>互動演示 · ROS 2 電梯搭乘 FSM | 現代軟體工程</title>
-<meta name="description" content="ROS 2 跨樓層巡檢機器人：視覺＋觸覺雙重確認的有限狀態機步進器，含異常注入與中央大腦參數自適應閉環。">
+<meta name="description" content="ROS 2 跨樓層巡檢機器人：9 狀態有限狀態機步進器、視覺＋觸覺雙重確認與中央大腦 EMA 雙向參數自適應。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../showcase.css">
 <style>
 /* ---------- 本頁專用 ---------- */
 .fsm-chain-wrap {
   background: var(--bg-elev); border: 1px solid var(--border);
-  border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 18px;
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 16px;
   overflow-x: auto;
 }
-.fsm-chain { display: flex; align-items: stretch; gap: 0; list-style: none; margin: 0; padding: 0; min-width: 720px; }
+.fsm-chain { display: flex; align-items: stretch; gap: 16px; list-style: none; margin: 0; padding: 0; min-width: 780px; }
 .fsm-state {
-  flex: 1; min-width: 112px; position: relative;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 14px 10px; border-radius: var(--radius-sm);
+  flex: 1; min-width: 100px; position: relative; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 13px 8px; border-radius: var(--radius-sm);
   background: var(--bg-soft); border: 1.5px solid var(--border);
-  text-align: center; transition: all .3s;
+  text-align: center; transition: transform .2s, background .25s, border-color .25s, box-shadow .25s;
 }
+.fsm-state:hover { border-color: var(--accent-bd); transform: translateY(-2px); }
 .fsm-state + .fsm-state::before {
-  content: "→"; position: absolute; left: -13px; top: 50%; transform: translateY(-50%);
-  color: var(--border-2); font-size: 1.05rem; font-weight: 800;
+  content: "→"; position: absolute; left: -14px; top: 50%; transform: translateY(-50%);
+  color: var(--border-2); font-size: .95rem; font-weight: 800; pointer-events: none;
 }
 .fsm-idx {
   width: 22px; height: 22px; border-radius: 50%;
@@ -32,32 +33,31 @@
   background: var(--bg-elev); border: 1px solid var(--border-2);
   font-family: var(--mono); font-size: .72rem; font-weight: 800; color: var(--text-mute);
 }
-.fsm-state b { font-family: var(--mono); font-size: .78rem; letter-spacing: -.01em; }
-.fsm-state small { font-family: var(--mono); font-size: .64rem; color: var(--text-mute); }
+.fsm-state b { font-size: .82rem; color: var(--text); }
+.fsm-state small { font-family: var(--mono); font-size: .62rem; color: var(--text-mute); word-break: break-word; }
 .fsm-state.done { background: var(--ok-sf); border-color: var(--ok-bd); }
 .fsm-state.done .fsm-idx { background: var(--ok); border-color: var(--ok); color: #fff; }
 .fsm-state.done b { color: var(--ok); }
 .fsm-state.active {
   background: var(--accent); border-color: var(--accent);
-  box-shadow: 0 4px 14px rgba(37,99,235,.35); transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(37,99,235,.32); transform: translateY(-3px);
 }
 .fsm-state.active b, .fsm-state.active small { color: #fff; }
 .fsm-state.active .fsm-idx { background: #fff; border-color: #fff; color: var(--accent); }
-.fsm-state.active + .fsm-state::before { color: var(--accent); }
 .fsm-state.fail { background: var(--danger-sf); border-color: var(--danger-bd); }
 .fsm-state.fail b, .fsm-state.fail small { color: var(--danger); }
 .fsm-state.fail .fsm-idx { background: var(--danger); border-color: var(--danger); color: #fff; }
 
-.fsm-layout { display: grid; grid-template-columns: 1.25fr .75fr; gap: 20px; align-items: start; margin-top: 20px; }
+.fsm-layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 20px; align-items: start; margin-top: 20px; }
 .fsm-layout > * { min-width: 0; }
 
 .fsm-now {
   background: var(--bg-elev); border: 1px solid var(--border);
-  border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px;
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px;
 }
-.fsm-now-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.fsm-now-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .fsm-now-key {
-  font-family: var(--mono); font-size: 1.32rem; font-weight: 800; color: var(--accent);
+  font-family: var(--mono); font-size: 1.24rem; font-weight: 800; color: var(--accent);
   letter-spacing: -.01em;
 }
 .fsm-now.fail .fsm-now-key { color: var(--danger); }
@@ -65,20 +65,41 @@
   font-family: var(--mono); font-size: .76rem; color: var(--text-mute);
   padding: 3px 10px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border);
 }
-.fsm-now-title { margin-top: 14px; font-size: 1.1rem; font-weight: 800; color: var(--text); }
-.fsm-now-desc { margin-top: 8px; color: var(--text-mid); font-size: .96rem; line-height: 1.8; }
+.fsm-now-title { margin-top: 12px; font-size: 1.08rem; font-weight: 800; color: var(--text); }
+.fsm-now-desc { margin-top: 6px; color: var(--text-mid); font-size: .95rem; line-height: 1.78; }
 
-.fsm-params { margin-top: 20px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+/* Digital Twin 視覺遙測面板 */
+.twin-grid {
+  margin-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+}
+.twin-card {
+  padding: 12px 13px; border-radius: var(--radius-sm);
+  background: var(--bg-soft); border: 1px solid var(--border);
+}
+.twin-k { font-size: .74rem; font-weight: 700; color: var(--text-mute); }
+.twin-v { margin-top: 4px; font-family: var(--mono); font-size: 1.02rem; font-weight: 800; color: var(--text); }
+.twin-v.ok { color: var(--ok); }
+.twin-v.warn { color: var(--warn); }
+.twin-v.err { color: var(--danger); }
+.lidar-bar {
+  margin-top: 7px; height: 7px; border-radius: 999px; background: var(--border); overflow: hidden;
+}
+.lidar-bar i {
+  display: block; height: 100%; border-radius: 999px; background: var(--accent);
+  transition: width .35s ease, background .25s;
+}
+
+.fsm-params { margin-top: 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .fsm-param {
   background: var(--bg-soft); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 13px 15px;
+  border-radius: var(--radius-sm); padding: 12px 14px;
 }
-.fsm-param .pv { font-family: var(--mono); font-size: 1.15rem; font-weight: 800; color: var(--text); }
+.fsm-param .pv { font-family: var(--mono); font-size: 1.12rem; font-weight: 800; color: var(--text); }
 .fsm-param .pv.changed { color: var(--warn); }
-.fsm-param .pk { font-size: .8rem; color: var(--text-mute); margin-top: 2px; }
-.fsm-param .pd { font-size: .76rem; color: var(--text-mute); margin-top: 6px; line-height: 1.6; }
+.fsm-param .pk { font-size: .78rem; color: var(--text-mute); margin-top: 2px; }
+.fsm-param .pd { font-size: .75rem; color: var(--text-mute); margin-top: 5px; line-height: 1.55; }
 
-.fsm-side { display: grid; gap: 18px; }
+.fsm-side { display: grid; gap: 16px; }
 .svc-legend { display: flex; flex-wrap: wrap; gap: 8px; }
 .svc-legend span {
   padding: 3px 10px; border-radius: 6px; font-family: var(--mono); font-size: .74rem;
@@ -87,21 +108,20 @@
 
 .fsm-anomaly {
   display: flex; align-items: flex-start; gap: 12px;
-  padding: 14px 16px; border-radius: var(--radius);
+  padding: 13px 15px; border-radius: var(--radius);
   background: var(--warn-sf); border: 1px solid var(--warn-bd);
 }
-.fsm-anomaly .ico { font-size: 1.15rem; }
-.fsm-anomaly .tx { font-size: .9rem; color: var(--warn); line-height: 1.7; font-weight: 600; }
+.fsm-anomaly .ico { font-size: 1.1rem; }
+.fsm-anomaly .tx { font-size: .88rem; color: var(--warn); line-height: 1.65; font-weight: 600; }
 
 @media (max-width: 980px) { .fsm-layout { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
-  .fsm-params { grid-template-columns: 1fr; }
-  /* 手機改成垂直堆疊，避免水平捲動 */
+  .fsm-params, .twin-grid { grid-template-columns: 1fr; }
   .fsm-chain-wrap { overflow-x: visible; padding: 16px 14px; }
-  .fsm-chain { flex-direction: column; min-width: 0; gap: 10px; }
+  .fsm-chain { flex-direction: column; min-width: 0; gap: 12px; }
   .fsm-state { width: 100%; min-width: 0; }
   .fsm-state + .fsm-state::before {
-    content: "↓"; left: 50%; top: -11px; transform: translateX(-50%);
+    content: "↓"; left: 50%; top: -13px; transform: translateX(-50%);
   }
 }
 </style>
@@ -111,9 +131,11 @@
 <!-- ============================ NAV ============================ -->
 <header class="nav demo-nav">
   <div class="nav-inner">
-    <a class="back-link" href="../index.html">← 返回期末總覽</a>
-    <span class="demo-title">ROS 2 跨樓層巡檢機器人<small>HW5 · 電梯搭乘有限狀態機（FSM）</small></span>
-    <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW05-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <a class="back-link" href="../index.html#deckBar">← 返回期末總覽</a>
+    <span class="demo-title">ROS 2 跨樓層巡檢機器人<small>HW5 · 9 狀態有限狀態機（FSM）與中央大腦自適應</small></span>
+    <div class="demo-nav-actions">
+      <a class="nav-cta" href="https://github.com/NaroFeng/_se/tree/main/HW05-" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </div>
   </div>
 </header>
 
@@ -121,26 +143,19 @@
 <section class="demo-hero">
   <div class="shell">
     <span class="section-tag">INTERACTIVE DEMO · HW5</span>
-    <h1>不讓機器人「自信地按錯樓層」</h1>
+    <h1>跨樓層搭電梯 FSM 與中央大腦閉環</h1>
     <p class="lead">
-      下方是一台自主搭電梯的狀態機步進器。每按一次「下一步」，就會走過一個狀態並寫出
-      <strong>微服務之間的通訊日誌</strong>；開啟異常注入，還能親眼看到雙重確認如何攔下一次誤判。
+      步進模擬 <code>fsm_node.py</code> 的真實主線狀態轉移（並可點擊異常注入模擬視覺反光失敗、回退重試與 <code>adaptation.py</code> 線上調參）。
     </p>
 
-    <div class="why-how">
-      <div class="callout pain">
-        <div class="co-label">為什麼做這個？（痛點）</div>
+    <div class="learn-box">
+      <div class="callout accent">
+        <div class="co-label">學習重點</div>
         <div class="co-body">
-          自主機器人跨樓層時，只要<strong>單一感測器誤判</strong>就會卡死或更糟 ——
-          電梯面板反光，視覺誤以為按到 5F 其實是 3F；推桿壞了，視覺說按到了但其實沒按實。
-          若沒有門檻把關，機器人會<strong>自信地按錯樓層</strong>並且沒有任何人知道。
-        </div>
-      </div>
-      <div class="callout solution">
-        <div class="co-label">怎麼解決？（核心機制）</div>
-        <div class="co-body">
-          <strong>視覺＋觸覺雙重確認</strong>：Template Matching 相似度需達門檻，且力感測器／行程開關也要回報確實觸發，
-          兩者一致才繼續；不一致就中止並留下警告日誌。失敗後<strong>中央大腦</strong>依紀錄自適應門檻與按壓時長，形成閉環。
+          學習以 Docker 4 微服務串接 Nginx 雙通道反代（REST＋WebSocket）與 ROS 2 <strong>9 狀態有限狀態機</strong>
+          （<code>IDLE</code> → <code>APPROACHING_ELEVATOR</code> → <code>WAITING_ELEVATOR</code> → <code>ENTERING_ELEVATOR</code> →
+          <code>MOVING_FLOOR</code> → <code>EXITING_ELEVATOR</code> → <code>INSPECTING</code>，另含 <code>PAUSED</code> / <code>ERROR</code>）；
+          透過「視覺＋觸覺雙重確認」、中央大腦 EMA 雙向基準收斂與 <code>hardware_hal.py</code> 四模式自動降級，在無實機時也能以 Digital Twin 驗證閉環。
         </div>
       </div>
     </div>
@@ -153,38 +168,55 @@
 
     <div class="demo-toolbar">
       <button class="btn primary" type="button" id="btnNext">▶ 下一步狀態</button>
+      <button class="btn ghost" type="button" id="btnAuto">⏯ 自動步進</button>
       <button class="btn ghost" type="button" id="btnReset">↺ 重置</button>
-      <button class="btn warn" type="button" id="btnAnomaly" aria-pressed="false">⚠ 注入異常：視覺誤判／觸覺未觸發</button>
+      <button class="btn warn" type="button" id="btnAnomaly" aria-pressed="false">⚠ 注入異常：視覺反光低於門檻</button>
       <span class="spacer"></span>
-      <span class="demo-note" style="margin:0" id="stepCounter">Step 1 / 6</span>
+      <span class="demo-note" style="margin:0" id="stepCounter">Step 1 / 7</span>
     </div>
 
-    <!-- ============ 狀態鏈 ============ -->
+    <!-- ============ 狀態鏈（對齊 fsm_node.py 主線 7 狀態） ============ -->
     <div class="fsm-chain-wrap">
       <ol class="fsm-chain" id="chain"></ol>
     </div>
 
     <div class="fsm-layout">
 
-      <!-- ============ 目前狀態 ============ -->
+      <!-- ============ 目前狀態 + Digital Twin 遙測 ============ -->
       <div class="fsm-now" id="nowCard">
         <div class="fsm-now-head">
           <span class="fsm-now-key" id="nowKey">IDLE</span>
-          <span class="fsm-now-src" id="nowSrc">原始碼 State.IDLE</span>
+          <span class="fsm-now-src" id="nowSrc">fsm_node.py · State.IDLE</span>
         </div>
         <div class="fsm-now-title" id="nowTitle">待機</div>
         <p class="fsm-now-desc" id="nowDesc"></p>
 
+        <div class="twin-grid">
+          <div class="twin-card">
+            <div class="twin-k">目前樓層 / 電梯門</div>
+            <div class="twin-v" id="tvFloor">1F · CLOSED</div>
+          </div>
+          <div class="twin-card">
+            <div class="twin-k">按鈕雙重確認（視覺 / 觸覺）</div>
+            <div class="twin-v" id="tvConfirm">待命</div>
+          </div>
+          <div class="twin-card">
+            <div class="twin-k">LiDAR 正前方淨空（≥ 2.0m 開門）</div>
+            <div class="twin-v" id="tvLidar">1.0 m</div>
+            <div class="lidar-bar"><i id="lidarBar" style="width:28%"></i></div>
+          </div>
+        </div>
+
         <div class="fsm-params">
           <div class="fsm-param">
-            <div class="pv" id="pvThreshold">0.75</div>
+            <div class="pv" id="pvThreshold">0.80</div>
             <div class="pk">confidence_threshold（視覺門檻）</div>
-            <div class="pd" id="pdThreshold">基準值 0.75 · 範圍 [0.65, 0.90]</div>
+            <div class="pd" id="pdThreshold">種子初值 0.80 · 基準 0.75 · 範圍 [0.65, 0.90]</div>
           </div>
           <div class="fsm-param">
             <div class="pv" id="pvPress">1200 ms</div>
             <div class="pk">press_duration_ms（按壓時長）</div>
-            <div class="pd" id="pdPress">基準值 1200ms · 範圍 [800, 2500] · 每次 +150ms</div>
+            <div class="pd" id="pdPress">基準 1200ms · 範圍 [800, 2500] · 失敗 +150ms</div>
           </div>
         </div>
       </div>
@@ -194,23 +226,21 @@
         <div class="term">
           <div class="term-head">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            <span>微服務通訊日誌</span>
+            <span>微服務與 ROS 2 通訊日誌</span>
           </div>
           <pre class="term-body" id="outLog"></pre>
         </div>
 
         <div class="panel">
-          <h3 style="font-size:.95rem">參與的微服務</h3>
-          <div class="svc-legend" style="margin-top:12px">
-            <span>web-frontend · Nginx</span>
-            <span>web-backend · FastAPI</span>
+          <h3 style="font-size:.95rem">參與的 4 個微服務</h3>
+          <div class="svc-legend" style="margin-top:10px">
+            <span>frontend · Nginx 1.25</span>
+            <span>backend · FastAPI</span>
             <span>ros2-bridge · ROS 2 Humble</span>
             <span>db · PostgreSQL 15</span>
           </div>
-          <p class="demo-note" style="margin-top:14px">
-            狀態由 <code>fsm_node.py</code> 的 <code>State</code> 列舉管理；機器人狀態以 5Hz 發佈到
-            <code>/robot_status</code>，web-backend 收到後更新記憶體快取，前端每 2 秒輪詢顯示。
-            每次狀態轉移都會寫入 <code>inspection_logs</code>。
+          <p class="demo-note" style="margin-top:12px">
+            <code>fsm_node.py</code> 以 5Hz 發佈 <code>/robot_status</code>，<code>bridge_rest_node.py</code> 每 1Hz 推播心跳、每 0.5s 批次上報事件寫入 <code>inspection_logs</code>；完整系統另含 <code>PAUSED</code> 與 <code>ERROR</code> 共 9 狀態。
           </p>
         </div>
 
@@ -222,17 +252,12 @@
     </div>
 
     <div class="panel" style="margin-top:22px">
-      <h3>🔁 中央大腦參數自適應閉環</h3>
+      <h3>🔁 中央大腦參數自適應閉環（對齊 <code>backend/app/services/adaptation.py</code>）</h3>
       <div class="kv" style="margin-top:14px">
-        <div class="kv-row"><div class="kv-k">失敗時</div><div class="kv-v">按壓時長 <strong>+150ms</strong>（1200 → 1350，累積上限 2500ms）；視覺門檻以 EMA 往 0.65 移動（<code>RECOVERY_ALPHA = 0.10</code>）。</div></div>
-        <div class="kv-row"><div class="kv-k">成功時</div><div class="kv-v">連續成功後按壓時長以 30ms 為單位緩慢回落，避免「一次失敗就永久變笨」。</div></div>
-        <div class="kv-row"><div class="kv-k">防單向漂移</div><div class="kv-v">實測 <code>2500ms</code> 經 8 次成功後收斂回 <code>1420ms</code>，而不是卡在極限值。</div></div>
+        <div class="kv-row"><div class="kv-k">失敗／重試</div><div class="kv-v">按壓時長 <strong>+150ms</strong>（<code>PRESS_STEP_MS = 150</code>，上限 <code>2500ms</code>）；視覺門檻以 <code>EMA_ALPHA = 0.25</code> 朝較低信心度放寬（下限 <code>0.65</code>），並退回 <code>APPROACHING_ELEVATOR</code> 重對準（≤ 3 次）。</div></div>
+        <div class="kv-row"><div class="kv-k">穩定成功</div><div class="kv-v">首次即成功且信心度高於門檻 + <code>CONFIDENT_MARGIN (0.15)</code> 時，以 <code>RECOVERY_ALPHA = 0.10</code> 與每次 <code>-30ms</code> 緩慢向基準值（<code>1200ms</code> / <code>0.75</code>）收斂。</div></div>
+        <div class="kv-row"><div class="kv-k">雙向平衡</div><div class="kv-v">避免單次反光造成參數永久卡在極限，同時支援多機台透過 <code>CentralKnowledge</code>（TTL 300s）共享最新策略。</div></div>
       </div>
-      <p class="demo-note">
-        數值對齊原始碼 <code>backend/app/services/adaptation.py</code>：
-        <code>BASE_PRESS_MS = 1200</code>、<code>BASE_THRESHOLD = 0.75</code>、<code>MIN_THRESHOLD = 0.65</code>、
-        <code>MAX_THRESHOLD = 0.90</code>、<code>PRESS_STEP_MS = 150</code>、<code>EMA_ALPHA = 0.25</code>。
-      </p>
     </div>
 
   </div>
@@ -241,7 +266,7 @@
 <footer class="footer">
   <div class="footer-inner">
     <p>現代軟體工程 · 期末成果展示 · HW5 互動演示</p>
-    <p><a href="../index.html">← 返回期末總覽</a> ｜ <a href="https://github.com/NaroFeng/_se/tree/main/HW05-" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a></p>
+    <p><a href="../index.html#deckBar">← 返回期末總覽</a> ｜ <a href="https://github.com/NaroFeng/_se/tree/main/HW05-" target="_blank" rel="noopener noreferrer">GitHub 原始碼 ↗</a></p>
   </div>
 </footer>
 
@@ -249,136 +274,136 @@
 (function () {
   "use strict";
 
-  /* ==========================================================
-     狀態機腳本
-     顯示名稱採教學用的簡化命名，並標註對應的原始碼 State 列舉。
-     ========================================================== */
-  var NORMAL = [
+  /* 嚴格對齊 fsm_node.py 實際 7 個主線狀態（另含 PAUSED / ERROR 共 9 狀態） */
+  var STATES = [
     {
-      key: 'IDLE', src: 'State.IDLE', svc: 'fsm_node',
-      title: '待機',
-      desc: '狀態機初始化後停在 IDLE，等待 web-backend 透過 REST 下達巡檢任務指令。',
+      key: 'IDLE', label: '待機', src: 'State.IDLE',
+      title: '待機，等待巡檢指令',
+      desc: '狀態機啟動後停留在 IDLE，監聽 /inspection/command（支援 9 種控制指令），並以 5Hz 發佈 /robot_status。',
+      floor: '1F · CLOSED', confirm: '待命', confirmCls: '', lidar: 1.0,
       logs: [
-        ['fsm_node', '狀態機初始化 → IDLE，等待 /inspection/command 任務指令'],
-        ['ros2-bridge', '訂閱 /robot_status（std_msgs/String, 5Hz）'],
-        ['web-backend', '記憶體快取：機器人狀態 = idle，電量 100%']
+        ['fsm_node', '狀態機初始化 → IDLE（5Hz 廣播 /robot_status）'],
+        ['bridge_rest', 'POST /api/v1/system/heartbeat（1Hz 主動心跳）'],
+        ['backend', 'RobotStateCache 更新：fsm_state=IDLE，目前樓層 1F']
       ]
     },
     {
-      key: 'CALL_ELEVATOR', src: 'State.APPROACHING_ELEVATOR', svc: 'Nav2',
-      title: '前往電梯廳並呼叫電梯',
-      desc: 'Nav2 依 floors.dock_pose 導航到電梯廳等待點；到位後發出呼叫指令，等待電梯廳門開啟。',
+      key: 'APPROACHING_ELEVATOR', label: '前往電梯廳', src: 'State.APPROACHING_ELEVATOR',
+      title: '拉取中央知識並前往電梯等待點',
+      desc: '透過 CentralKnowledge 拉取目標樓層位姿與按鈕參數（TTL 300s），導航至 floors.waiting_pose 並以麥克納姆輪橫移對準按鈕面板。',
+      floor: '1F · CLOSED', confirm: '面板對準中', confirmCls: '', lidar: 1.0,
       logs: [
-        ['web-backend', '收到 command=start_inspection（floor=1F → 5F）'],
-        ['web-backend', 'GET /api/v1/floors/route/plan?from=1F&to=5F → needs_elevator=true'],
-        ['ros2-bridge', '發佈 /inspection/command → fsm_node'],
-        ['Nav2', '全域規劃完成，移動至電梯廳等待點 dock_pose'],
-        ['Arm', '推桿伸出待命（此時尚未按壓任何按鈕）']
+        ['backend', 'POST /api/v1/system/command {command: "start_inspection", floors: ["1F","5F"]}'],
+        ['fsm_node', 'CentralKnowledge 拉取 GET /api/v1/floors/1F/buttons（0.80 / 1200ms）'],
+        ['HAL:base', 'MecanumBaseInterface 橫移對準電梯按鈕面板（linear.y）']
       ]
     },
     {
-      key: 'VISUAL_CHECK', src: 'State.WAITING_ELEVATOR', svc: 'Vision',
-      title: '視覺確認目標樓層按鈕',
-      desc: '從 floor_button_features 取出目標按鈕座標與模板路徑，對相機影像做 Template Matching；相似度需達到門檻才判定成功。',
+      key: 'WAITING_ELEVATOR', label: '按鈕確認與候梯', src: 'State.WAITING_ELEVATOR',
+      title: '視覺＋觸覺雙重確認按下 5F 按鈕',
+      desc: 'button_recognizer 經 HAL 呼叫相機比對按鈕特徵（門檻 0.80），通過後驅動推桿按壓 1200ms 並以微動開關確認觸覺回饋。',
+      floor: '1F · CALLING', confirm: '視覺 0.94 ✔ · 觸覺 ✔', confirmCls: 'ok', lidar: 1.0,
       logs: [
-        ['Vision', 'Template Matching 比對 floor_button_features 模板（1920×1080）'],
-        ['Vision', '目標按鈕 5F · 相似度 0.93 ≥ 門檻 0.75 → 視覺確認通過']
+        ['fsm_node', '發佈 /elevator/button/request {floor: "1F", target: "5F"}'],
+        ['HAL:camera', '按鈕 5F 相似度 0.94 ≥ 門檻 → 視覺確認通過'],
+        ['HAL:actuator', '推桿按壓 1200ms · 微動開關 tactile_ok=true → 雙重確認通過'],
+        ['backend', 'POST /api/v1/inspections/logs/batch（event_type=button_press）']
       ]
     },
     {
-      key: 'TACTILE_CONFIRM', src: 'State.WAITING_ELEVATOR', svc: 'Arm',
-      title: '觸覺確認按壓確實發生',
-      desc: '線性推桿按壓指定時長，由力感測器或行程開關回報是否確實觸發按鈕。視覺與觸覺都通過才繼續。',
+      key: 'ENTERING_ELEVATOR', label: '開門駛入車廂', src: 'State.ENTERING_ELEVATOR',
+      title: 'LiDAR 偵測開門（≥ 2.0m）並駛入車廂',
+      desc: 'elevator_sim_node 將電梯門由 CLOSED → OPENING → OPEN，偽 LiDAR 正前方 ±20° 距離中位數由 1.0m 增至 3.5m，機器人安全駛入。',
+      floor: '1F · OPEN', confirm: '雙重確認已通過', confirmCls: 'ok', lidar: 3.5,
       logs: [
-        ['Arm', '推桿按壓 1200ms（press_duration_ms）'],
-        ['Arm', '力感測器／行程開關回報：按鈕確實觸發 → 觸覺確認通過'],
-        ['fsm_node', '視覺與觸覺雙重確認皆通過 → 進入等待電梯階段'],
-        ['web-backend', '寫入 inspection_logs：event_type=button_press']
+        ['elevator_sim', '/elevator/sim_state：door CLOSED → OPENING → OPEN'],
+        ['HAL:lidar', '/scan 正前方扇區中位數 3.5m ≥ 2.0m → 判定電梯門開啟'],
+        ['fsm_node', '駛入電梯車廂並回報 in_cabin=true']
       ]
     },
     {
-      key: 'ENTER_CABIN', src: 'State.ENTERING_ELEVATOR', svc: 'LiDAR / ROS',
-      title: '判定電梯門開啟並駛入車廂',
-      desc: '以 LiDAR 正前方扇區的中位數淨空距離判斷門是否打開（≥ 2.0m 為開啟），確認後駛入車廂。',
+      key: 'MOVING_FLOOR', label: '搭梯跨樓層', src: 'State.MOVING_FLOOR',
+      title: '車廂關門並移動至目標樓層 5F',
+      desc: '車廂關閉（LiDAR 距離回到 1.0m）並升至 5F；同步校驗樓層一致，若偵測樓層不符（ErrorCode 1006）即進入 ERROR 保護。',
+      floor: '1F → 5F · MOVING', confirm: '車廂移動中', confirmCls: '', lidar: 1.0,
       logs: [
-        ['LiDAR', '正前方扇區中位數 3.5m ≥ 2.0m → 判定電梯門已開'],
-        ['ROS', '車廂內感測確認 in_cabin=true → 進入電梯廂'],
-        ['Nav2', '清空 costmap，切換至目標樓層地圖 building_5f'],
-        ['elevator_sim', '模擬電梯狀態：CLOSED → OPENING → OPEN → CLOSING → MOVING']
+        ['elevator_sim', '/elevator/sim_state：door CLOSING → MOVING（1F → 5F）'],
+        ['fsm_node', '抵達 5F，核對目標樓層無誤（無 ErrorCode 1006 異常）']
       ]
     },
     {
-      key: 'FLOOR_ARRIVED', src: 'State.MOVING_FLOOR', svc: 'Central Brain',
-      title: '抵達目標樓層並寫入巡檢日誌',
-      desc: '抵達目標樓層後，中央大腦依這台機器人的歷史紀錄更新參數，巡檢事件同步寫入 PostgreSQL。',
+      key: 'EXITING_ELEVATOR', label: '駛出並切換地圖', src: 'State.EXITING_ELEVATOR',
+      title: '5F 開門駛出並切換樓層地圖',
+      desc: '5F 電梯門開啟（LiDAR 3.5m）後駛出車廂，將地圖由 building_1f 切換為 building_5f 並寫入 map_switch 事件。',
+      floor: '5F · OPEN', confirm: '地圖已切換 5F', confirmCls: 'ok', lidar: 3.5,
       logs: [
-        ['Central Brain', '更新 amr-proto-01 參數：press 1200→1350ms、threshold 0.75→0.74'],
-        ['web-backend', 'POST /inspection/event_log → 寫入 inspection_logs'],
-        ['db', '1F→3F→5F 跨樓層巡檢：29 / 29 筆事件寫入成功（0 失敗）'],
-        ['web-backend', '儀表板狀態：MOVING_FLOOR · 目標樓層 5F']
+        ['HAL:lidar', '5F 電梯開門（3.5m ≥ 2.0m）→ 安全駛出車廂'],
+        ['fsm_node', '切換地圖至 building_5f，發佈 map_switch 稽核事件']
+      ]
+    },
+    {
+      key: 'INSPECTING', label: '執行樓層巡檢', src: 'State.INSPECTING',
+      title: '抵達 5F 巡檢點並完成本趟任務',
+      desc: '導航至 floors.nav_goal_pose 完成巡檢並寫入 nav_result；若無下一個目標樓層則回到 IDLE（正常一次成功維持基準參數不漂移）。',
+      floor: '5F · CLOSED', confirm: '任務完成 ✔', confirmCls: 'ok', lidar: 1.0,
+      logs: [
+        ['fsm_node', '完成 5F 巡檢點（nav_result=success）'],
+        ['backend', '寫入 PostgreSQL inspection_logs 與 v_inspection_summary'],
+        ['Central Brain', '一次成功且參數處於穩定範圍 → 維持現有策略，不發生單向漂移']
       ]
     }
   ];
 
-  /* 異常路徑（視覺誤判 → 雙重確認攔截 → 中央大腦自適應 → 重試成功） */
-  var FAIL = {
-    key: 'VISUAL_CHECK', src: 'State.WAITING_ELEVATOR', svc: 'Vision',
-    title: '視覺確認失敗 —— 雙重確認攔截！',
-    desc: '電梯面板反光，Template Matching 相似度不足門檻。視覺未通過就代表整組確認失敗，機器人絕不會「先按了再說」。',
-    fail: true,
+  var ANOMALY_FAIL = {
+    key: 'WAITING_ELEVATOR', src: 'State.WAITING_ELEVATOR（確認失敗）',
+    title: '視覺確認失敗 —— 攔截按壓並觸發中央大腦學習',
+    desc: '面板反光導致相似度僅 0.61（低於門檻 0.80），button_recognizer 中止按壓，回報失敗事件交由 adaptation.py 調整參數。',
+    fail: true, floor: '1F · CLOSED', confirm: '視覺 0.61 ✖（已攔截）', confirmCls: 'err', lidar: 1.0,
     logs: [
-      ['Vision', 'Template Matching 比對 5F 按鈕模板'],
-      ['Vision', '相似度 0.61 < 門檻 0.75 → 視覺確認失敗（面板反光）'],
-      ['fsm_node', '雙重確認攔截：視覺未通過 → 轉入 RECOVER，不進入按壓階段'],
-      ['web-backend', '寫入 inspection_logs：log_level=WARN，detail={"vision_confidence":0.61,"threshold":0.75}']
+      ['HAL:camera', '5F 按鈕相似度 0.61 < 門檻 0.80 → 視覺確認失敗（反光）'],
+      ['button_recognizer', '中止推桿按壓，回傳 /elevator/button/result（error_code=1001）'],
+      ['backend', 'adaptation.learn_from_button_event() 觸發：press +150ms、EMA (α=0.25) 放寬門檻']
     ]
   };
 
-  var RECOVER = {
-    key: 'RECOVER', src: 'State.WAITING_ELEVATOR → retry', svc: 'Central Brain',
-    title: '中央大腦依失敗紀錄調整參數',
-    desc: '機器人回報失敗次數，中央大腦在線上調整這台機台的按壓時長與視覺門檻，讓下一次嘗試更有機會成功。',
+  var ANOMALY_REAPPROACH = {
+    key: 'APPROACHING_ELEVATOR', src: 'State.WAITING_ELEVATOR → APPROACHING_ELEVATOR',
+    title: '退回重新對準（重試 1 / 3）並套用學習後參數',
+    desc: '對應真實 TRANSITIONS：失敗且重試次數 ≤ 3 時退回 APPROACHING_ELEVATOR 調整站位角度，並以中央大腦更新後的門檻與按壓時長再次嘗試。',
+    floor: '1F · CLOSED', confirm: '重新對準中 (retry 1/3)', confirmCls: 'warn', lidar: 1.0,
     logs: [
-      ['Central Brain', '閉環自適應：press_duration_ms 1200 → 1350ms（+150，上限 2500）'],
-      ['Central Brain', 'EMA 調整：confidence_threshold 0.75 → 0.74（往 0.65 收斂，α=0.10）'],
-      ['Central Brain', '更新後的參數下發給 amr-proto-01，下次執行直接套用'],
-      ['fsm_node', '機器人調整位姿（側身改變入射角）後重新拍攝面板']
+      ['Central Brain', '策略更新：press 1200 → 1350ms，threshold 0.80 → 0.75（寫入 detail.central_brain）'],
+      ['fsm_node', '狀態轉移 WAITING_ELEVATOR → APPROACHING_ELEVATOR（麥克納姆輪微調入射角）']
     ]
   };
 
-  var RETRY = {
-    key: 'VISUAL_CHECK', src: 'State.WAITING_ELEVATOR', svc: 'Vision',
-    title: '重試 —— 這次通過了',
-    desc: '換個入射角重新拍攝，相似度達到調整後的門檻；隨後的觸覺確認也通過，流程繼續往下走。',
+  var ANOMALY_RETRY_OK = {
+    key: 'WAITING_ELEVATOR', src: 'State.WAITING_ELEVATOR（重試通過）',
+    title: '重試通過：視覺 0.88 ≥ 0.75 且觸覺確認成功',
+    desc: '微調站位避開反光後，視覺與觸覺雙重確認均通過（attempt=2），流程順利往下進入 ENTERING_ELEVATOR。',
+    floor: '1F · CALLING', confirm: '視覺 0.88 ✔ · 觸覺 ✔', confirmCls: 'ok', lidar: 1.0,
     logs: [
-      ['Vision', '重新比對面板（調整入射角後）'],
-      ['Vision', '相似度 0.88 ≥ 門檻 0.74 → 視覺確認通過'],
-      ['fsm_node', '重試次數 attempt=2 記錄於 inspection_logs'],
-      ['Central Brain', '防單向漂移：連續成功後參數會緩慢回落，不會永久變鬆']
+      ['HAL:camera', '重試比對 5F 按鈕：相似度 0.88 ≥ 0.75 → 視覺通過'],
+      ['HAL:actuator', '以學習後時長 1350ms 按壓 · tactile_ok=true → 雙重確認通過'],
+      ['Central Brain', '後續連續首次成功時將以 RECOVERY_ALPHA=0.10 緩慢回落至基準值']
     ]
   };
 
-  /* ==========================================================
-     參數（對齊 adaptation.py）
-     ========================================================== */
+  /* 對齊 01-init.sql 與 adaptation.py */
+  var SEED_THRESHOLD = 0.80;
+  var BASE_THRESHOLD = 0.75;
+  var MIN_THRESHOLD = 0.65;
+  var EMA_ALPHA = 0.25;
   var BASE_PRESS_MS = 1200;
   var MAX_PRESS_MS = 2500;
   var PRESS_STEP_MS = 150;
-  var BASE_THRESHOLD = 0.75;
-  var MIN_THRESHOLD = 0.65;
-  var RECOVERY_ALPHA = 0.10;
 
   var pressMs = BASE_PRESS_MS;
-  var threshold = BASE_THRESHOLD;
-  var basePress = BASE_PRESS_MS;
-  var baseThreshold = BASE_THRESHOLD;
-
-  /* ==========================================================
-     狀態
-     ========================================================== */
+  var threshold = SEED_THRESHOLD;
   var anomalyOn = false;
   var visitIndex = 0;
   var logLines = [];
+  var autoTimer = null;
 
   var chainEl = document.getElementById('chain');
   var nowCard = document.getElementById('nowCard');
@@ -386,9 +411,14 @@
   var nowSrc = document.getElementById('nowSrc');
   var nowTitle = document.getElementById('nowTitle');
   var nowDesc = document.getElementById('nowDesc');
+  var tvFloor = document.getElementById('tvFloor');
+  var tvConfirm = document.getElementById('tvConfirm');
+  var tvLidar = document.getElementById('tvLidar');
+  var lidarBar = document.getElementById('lidarBar');
   var outLog = document.getElementById('outLog');
   var stepCounter = document.getElementById('stepCounter');
   var btnNext = document.getElementById('btnNext');
+  var btnAuto = document.getElementById('btnAuto');
   var btnReset = document.getElementById('btnReset');
   var btnAnomaly = document.getElementById('btnAnomaly');
   var anomalyNote = document.getElementById('anomalyNote');
@@ -398,24 +428,22 @@
   var pdThreshold = document.getElementById('pdThreshold');
   var pdPress = document.getElementById('pdPress');
 
-  /** 依異常開關產生完整走訪序列（stateIndex 指向 NORMAL 的第幾個狀態） */
   function sequence() {
     var seq = [];
-    for (var i = 0; i < NORMAL.length; i++) {
+    for (var i = 0; i < STATES.length; i++) {
       if (anomalyOn && i === 2) {
-        seq.push({ kind: 'fail', step: FAIL, stateIndex: i });
-        seq.push({ kind: 'recover', step: RECOVER, stateIndex: i });
-        seq.push({ kind: 'retry', step: RETRY, stateIndex: i });
+        seq.push({ kind: 'fail', step: ANOMALY_FAIL, stateIndex: 2 });
+        seq.push({ kind: 'adapt', step: ANOMALY_REAPPROACH, stateIndex: 1 });
+        seq.push({ kind: 'retry', step: ANOMALY_RETRY_OK, stateIndex: 2 });
       } else {
-        seq.push({ kind: 'normal', step: NORMAL[i], stateIndex: i });
+        seq.push({ kind: 'normal', step: STATES[i], stateIndex: i });
       }
     }
     return seq;
   }
 
   function esc(s) {
-    return String(s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   function pushLog(svc, msg) {
@@ -425,26 +453,44 @@
     outLog.scrollTop = outLog.scrollHeight;
   }
 
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      btnAuto.textContent = '⏯ 自動步進';
+    }
+  }
+
   function renderChain(seq, currentIdx) {
     chainEl.innerHTML = '';
-    NORMAL.forEach(function (s, i) {
+    STATES.forEach(function (s, i) {
       var li = document.createElement('li');
       li.className = 'fsm-state';
-      li.setAttribute('data-state', s.key);
+      li.title = '點擊跳至 ' + s.key;
       var idx = document.createElement('span');
       idx.className = 'fsm-idx';
       idx.textContent = String(i + 1);
       var b = document.createElement('b');
-      b.textContent = s.key;
+      b.textContent = s.label;
       var sm = document.createElement('small');
-      sm.textContent = s.src.replace('State.', '');
+      sm.textContent = s.key;
       li.appendChild(idx);
       li.appendChild(b);
       li.appendChild(sm);
+      li.addEventListener('click', function () {
+        stopAuto();
+        var sList = sequence();
+        for (var k = 0; k < sList.length; k++) {
+          if (sList[k].stateIndex === i) {
+            visitIndex = k;
+            render();
+            break;
+          }
+        }
+      });
       chainEl.appendChild(li);
     });
 
-    /* 已走訪過的狀態 */
     var visited = {};
     for (var j = 0; j <= currentIdx && j < seq.length; j++) visited[seq[j].stateIndex] = true;
 
@@ -452,85 +498,97 @@
     var curIdx = cur.stateIndex;
     var items = chainEl.querySelectorAll('.fsm-state');
     items.forEach(function (li, i) {
-      if (i === curIdx) {
-        li.classList.add(cur.step.fail ? 'fail' : 'active');
-      } else if (visited[i]) {
-        li.classList.add('done');
-      }
+      if (i === curIdx) li.classList.add(cur.step.fail ? 'fail' : 'active');
+      else if (visited[i]) li.classList.add('done');
     });
   }
 
   function renderParams() {
     pvThreshold.textContent = threshold.toFixed(2);
     pvPress.textContent = pressMs + ' ms';
-    pvThreshold.classList.toggle('changed', threshold !== baseThreshold);
-    pvPress.classList.toggle('changed', pressMs !== basePress);
-    pdThreshold.textContent = '基準值 0.75 · 範圍 [' + MIN_THRESHOLD + ', 0.90]' +
-      (threshold !== baseThreshold ? ' · 已自適應調整' : '');
-    pdPress.textContent = '基準值 1200ms · 範圍 [800, 2500] · 每次 +150ms' +
-      (pressMs !== basePress ? ' · 已自適應調整' : '');
+    pvThreshold.classList.toggle('changed', threshold !== SEED_THRESHOLD);
+    pvPress.classList.toggle('changed', pressMs !== BASE_PRESS_MS);
+    pdThreshold.textContent = '種子 0.80 · 基準 0.75 · 範圍 [0.65, 0.90]' +
+      (threshold !== SEED_THRESHOLD ? ' · 已自適應放寬' : '');
+    pdPress.textContent = '基準 1200ms · 範圍 [800, 2500] · 失敗 +150ms' +
+      (pressMs !== BASE_PRESS_MS ? ' · 已加長按壓' : '');
   }
 
   function render() {
     var seq = sequence();
     if (visitIndex >= seq.length) visitIndex = seq.length - 1;
     var cur = seq[visitIndex];
+    var st = cur.step;
 
     renderChain(seq, visitIndex);
-    nowKey.textContent = cur.step.key;
-    nowSrc.textContent = '原始碼 ' + cur.step.src;
-    nowTitle.textContent = cur.step.title;
-    nowDesc.textContent = cur.step.desc;
-    nowCard.classList.toggle('fail', !!cur.step.fail);
+    nowKey.textContent = st.key;
+    nowSrc.textContent = 'fsm_node.py · ' + st.src;
+    nowTitle.textContent = st.title;
+    nowDesc.textContent = st.desc;
+    nowCard.classList.toggle('fail', !!st.fail);
     stepCounter.textContent = 'Step ' + (visitIndex + 1) + ' / ' + seq.length;
 
-    cur.step.logs.forEach(function (row) { pushLog(row[0], row[1]); });
+    tvFloor.textContent = st.floor;
+    tvConfirm.textContent = st.confirm;
+    tvConfirm.className = 'twin-v' + (st.confirmCls ? ' ' + st.confirmCls : '');
+    tvLidar.textContent = st.lidar.toFixed(1) + ' m';
+    lidarBar.style.width = Math.min(100, Math.round((st.lidar / 3.5) * 100)) + '%';
+    lidarBar.style.background = st.lidar >= 2.0 ? 'var(--ok)' : 'var(--accent)';
 
-    if (cur.kind === 'recover') {
-      /* 中央大腦自適應：套用真實公式 */
-      pressMs = Math.min(MAX_PRESS_MS, pressMs + PRESS_STEP_MS);
-      threshold = Math.round((threshold + RECOVERY_ALPHA * (MIN_THRESHOLD - threshold)) * 100) / 100;
+    st.logs.forEach(function (row) { pushLog(row[0], row[1]); });
+
+    if (cur.kind === 'adapt') {
+      pressMs = Math.min(MAX_PRESS_MS, BASE_PRESS_MS + PRESS_STEP_MS);
+      threshold = Math.max(MIN_THRESHOLD, Math.round((SEED_THRESHOLD + EMA_ALPHA * (0.61 - SEED_THRESHOLD)) * 100) / 100);
     }
     renderParams();
   }
 
   function reset() {
+    stopAuto();
     visitIndex = 0;
     logLines = [];
     pressMs = BASE_PRESS_MS;
-    threshold = BASE_THRESHOLD;
+    threshold = SEED_THRESHOLD;
     outLog.innerHTML = '';
     render();
-    pushLog('demo', '↺ 已重置：狀態機回到 IDLE，參數回到基準值 0.75 / 1200ms');
+    pushLog('demo', '↺ 已重置：狀態機回到 IDLE，參數回到種子值 0.80 / 1200ms');
   }
 
-  btnNext.addEventListener('click', function () {
+  function stepNext() {
     var seq = sequence();
     if (visitIndex >= seq.length - 1) {
-      pushLog('demo', '已抵達流程末端。請按「↺ 重置」重新開始。');
+      stopAuto();
+      pushLog('demo', '已抵達流程末端（INSPECTING）。請按「↺ 重置」重新執行。');
       return;
     }
     visitIndex++;
     render();
-  });
+  }
 
+  btnNext.addEventListener('click', function () { stopAuto(); stepNext(); });
+  btnAuto.addEventListener('click', function () {
+    if (autoTimer) { stopAuto(); return; }
+    btnAuto.textContent = '⏸ 暫停步進';
+    autoTimer = setInterval(stepNext, 1300);
+  });
   btnReset.addEventListener('click', reset);
 
   btnAnomaly.addEventListener('click', function () {
+    stopAuto();
     anomalyOn = !anomalyOn;
     btnAnomaly.setAttribute('aria-pressed', anomalyOn ? 'true' : 'false');
     btnAnomaly.className = anomalyOn ? 'btn danger' : 'btn warn';
     anomalyNote.hidden = !anomalyOn;
     anomalyTx.textContent = anomalyOn
-      ? '異常注入已啟用：走到 VISUAL_CHECK 時會觸發視覺誤判（相似度 0.61 < 門檻 0.75），由雙重確認攔截並跳入 RECOVER，中央大腦隨後調整參數再重試。'
+      ? '異常注入已啟用：走到 WAITING_ELEVATOR 時將觸發反光誤判（0.61 < 0.80），依真實狀態機退回 APPROACHING_ELEVATOR 並觸發中央大腦 EMA 調參後重試通過。'
       : '';
-    /* 切換後重跑，讓新的走訪序列從頭開始 */
     visitIndex = 0;
     logLines = [];
+    pressMs = BASE_PRESS_MS;
+    threshold = SEED_THRESHOLD;
     outLog.innerHTML = '';
-    pushLog('demo', anomalyOn
-      ? '⚠ 已注入異常：視覺誤判／觸覺未觸發（流程重新開始）'
-      : '已關閉異常注入（流程重新開始）');
+    pushLog('demo', anomalyOn ? '⚠ 已啟用視覺反光異常注入（流程重新開始）' : '已關閉異常注入（流程重新開始）');
     render();
   });
 
